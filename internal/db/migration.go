@@ -63,7 +63,10 @@ func applyAllMigrations(dbType databaseType) error {
 			if !applicable {
 				// Advance version so we don't retry on next startup
 				currentVersion.Version = m.Version
-				db.Save(&currentVersion)
+				if err := db.Save(&currentVersion).Error; err != nil {
+					log.Error().Err(err).Msg(fmt.Sprintf("Error saving migration %d version:", m.Version))
+					return err
+				}
 				continue
 			}
 		}
@@ -79,13 +82,23 @@ func applyAllMigrations(dbType databaseType) error {
 			return err
 		}
 
+		// Record the version in the same transaction as the migration itself,
+		// so a version that cannot be stored rolls the migration back instead
+		// of leaving changed data behind a database that still looks older.
+		// The error has to reach the caller: swallowing it made Setup report
+		// success and every restart apply the migration again.
+		currentVersion.Version = m.Version
+		if err := tx.Save(&currentVersion).Error; err != nil {
+			tx.Rollback()
+			log.Error().Err(err).Msg(fmt.Sprintf("Error saving migration %d version:", m.Version))
+			return err
+		}
+
 		if err := tx.Commit().Error; err != nil {
 			log.Fatal().Err(err).Msg(fmt.Sprintf("Error committing migration %d:", m.Version))
 			return err
 		}
 
-		currentVersion.Version = m.Version
-		db.Save(&currentVersion)
 		log.Info().Msg(fmt.Sprintf("Migration %d applied successfully", m.Version))
 	}
 
