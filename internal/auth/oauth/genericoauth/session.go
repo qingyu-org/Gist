@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/markbates/goth"
+	"golang.org/x/oauth2"
 )
 
 // Session keeps the state of one authorization round trip.
@@ -14,6 +15,9 @@ type Session struct {
 	AccessToken  string
 	RefreshToken string
 	ExpiresAt    time.Time
+	// CodeVerifier proves to the token endpoint that this client started the
+	// authorization with the challenge sent by BeginAuth.
+	CodeVerifier string
 }
 
 // GetAuthURL returns the url built by BeginAuth.
@@ -24,10 +28,18 @@ func (s Session) GetAuthURL() (string, error) {
 	return s.AuthURL, nil
 }
 
-// Authorize exchanges the callback code for an access token.
+// Authorize exchanges the callback code for an access token. The verifier
+// stored by BeginAuth is sent along, so a provider that requires PKCE accepts
+// the exchange.
 func (s *Session) Authorize(provider goth.Provider, params goth.Params) (string, error) {
 	p := provider.(*Provider)
-	token, err := p.config.Exchange(goth.ContextForClient(p.Client()), params.Get("code"))
+
+	var opts []oauth2.AuthCodeOption
+	if s.CodeVerifier != "" {
+		opts = append(opts, oauth2.VerifierOption(s.CodeVerifier))
+	}
+
+	token, err := p.config.Exchange(goth.ContextForClient(p.Client()), params.Get("code"), opts...)
 	if err != nil {
 		return "", err
 	}

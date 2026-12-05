@@ -4,9 +4,11 @@ import (
 	"crypto/md5"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type MigrationVersion struct {
@@ -42,6 +44,7 @@ func applyAllMigrations(dbType databaseType) error {
 		{5, nil, v5_gistCommentsCount},
 		{6, nil, v6_gistCommentParents},
 		{7, nil, v7_avatarHashes},
+		{8, nil, v8_backfillActivity},
 	}
 
 	for _, m := range migrations {
@@ -218,4 +221,59 @@ func v7_avatarHashes(tx *gorm.DB) error {
 	// Whatever those columns still hold (provider URLs, uploaded file names) is
 	// no longer rendered anywhere.
 	return tx.Model(&User{}).Where("avatar_url <> ''").UpdateColumn("avatar_url", "").Error
+}
+
+// activityKey identifies one user's counter for one day.
+type activityKey struct {
+	userID uint
+	day    string
+}
+
+// v8_backfillActivity records the gists created before the activity counters
+// existed, so upgraded instances show their history in the contribution
+// heatmaps. Existing counters win: the insert only creates the per-day rows
+// that have none, because a stored count may include edits that the aggregate
+// table cannot reconstruct. The migration version makes the scan run once, so
+// later restarts neither rescan nor accumulate again.
+func v8_backfillActivity(tx *gorm.DB) error {
+	rows, err := tx.Model(&Gist{}).Select("user_id", "created_at").Rows()
+	if err != nil {
+		return err
+	}
+
+	counts := map[activityKey]int{}
+	for rows.Next() {
+		var userID uint
+		var createdAt int64
+		if err := rows.Scan(&userID, &createdAt); err != nil {
+			rows.Close()
+			return err
+		}
+		if userID == 0 {
+			continue
+		}
+		counts[activityKey{userID, activityDay(time.Unix(createdAt, 0))}]++
+	}
+	rowsErr := rows.Err()
+	rows.Close()
+	if rowsErr != nil {
+		return rowsErr
+	}
+
+	missing := make([]Activity, 0, len(counts))
+	for key, count := range counts {
+		missing = append(missing, Activity{UserID: key.userID, Day: key.day, Count: count})
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+
+	// DoNothing leaves a counter that already exists untouched on every
+	// supported database (SQLite and PostgreSQL keep the conflict, MySQL's
+	// builder turns it into a no-op ON DUPLICATE KEY UPDATE).
+	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(missing, 500).Error; err != nil {
+		return err
+	}
+	log.Info().Msgf("Recorded the activity of %d upgraded gist day(s)", len(missing))
+	return nil
 }

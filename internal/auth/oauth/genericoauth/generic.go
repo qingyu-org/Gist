@@ -93,8 +93,17 @@ func (p *Provider) Client() *http.Client {
 func (p *Provider) Debug(bool) {}
 
 // BeginAuth returns the authorization url of the configured server.
+//
+// It always sends an S256 PKCE challenge and keeps the matching verifier in the
+// session, which the token exchange reads back. OAuth 2.1 and providers such as
+// Authentik or Keycloak configured with "require PKCE" reject a sign-in that
+// omits it; providers that do not demand PKCE ignore the extra parameters.
 func (p *Provider) BeginAuth(state string) (goth.Session, error) {
-	return &Session{AuthURL: p.config.AuthCodeURL(state)}, nil
+	verifier := oauth2.GenerateVerifier()
+	return &Session{
+		AuthURL:      p.config.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)),
+		CodeVerifier: verifier,
+	}, nil
 }
 
 // UnmarshalSession restores the session stored between the two redirects.
