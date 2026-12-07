@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.1](https://github.com/qingyu-org/Gist/releases/tag/v1.3.1) - 2026-12-08
+
+### Fixed
+- Generic OAuth 2.0 sign-in now sends an S256 PKCE challenge and the matching
+  verifier on the token exchange, so providers that require PKCE no longer
+  reject the login and return the user to the sign-in page
+- The generic OAuth 2.0 entry is the first third-party option on the sign-in
+  page, above the other providers and the password form
+- Upgrading an instance now records the creation history of existing gists in
+  the contribution heatmaps once. Existing daily counts are kept, and the
+  migration version is saved inside the migration transaction: a failed
+  version write rolls the backfill back, reports the failure and lets the next
+  start retry without duplicating counts
+
 ## [1.3.0](https://github.com/qingyu-org/Gist/releases/tag/v1.3.0) - 2026-11-23
 
 ### Added
