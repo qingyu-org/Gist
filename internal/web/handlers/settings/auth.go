@@ -9,16 +9,23 @@ import (
 	"strconv"
 )
 
+func settingsAuthRedirect(ctx *context.Context) error {
+	if ctx.FormValue("_legacy_account") == "1" {
+		return ctx.RedirectTo("/settings")
+	}
+	return ctx.RedirectTo("/settings/authentication")
+}
+
 func PasskeyDelete(ctx *context.Context) error {
 	user := ctx.User
 	keyId, err := strconv.Atoi(ctx.Param("id"))
 	if err != nil {
-		return ctx.RedirectTo("/settings")
+		return ctx.RedirectTo("/settings/authentication")
 	}
 
 	passkey, err := db.GetCredentialByIDDB(uint(keyId))
 	if err != nil || passkey.UserID != user.ID {
-		return ctx.RedirectTo("/settings")
+		return ctx.RedirectTo("/settings/authentication")
 	}
 
 	if err := passkey.Delete(); err != nil {
@@ -26,7 +33,7 @@ func PasskeyDelete(ctx *context.Context) error {
 	}
 
 	ctx.AddFlash(ctx.Tr("flash.auth.passkey-deleted"), "success")
-	return ctx.RedirectTo("/settings")
+	return ctx.RedirectTo("/settings/authentication")
 }
 
 func PasswordProcess(ctx *context.Context) error {
@@ -40,10 +47,7 @@ func PasswordProcess(ctx *context.Context) error {
 
 	if err := ctx.Validate(dto); err != nil {
 		ctx.AddFlash(validator.ValidationMessages(&err, ctx.GetData("locale").(*i18n.Locale)), "error")
-		if ctx.FormValue("_legacy_account") == "1" {
-			return ctx.RedirectTo("/settings")
-		}
-		return ctx.RedirectTo("/settings/authentication")
+		return settingsAuthRedirect(ctx)
 	}
 
 	// Changing an existing password requires the current one, so a lost session
@@ -80,5 +84,5 @@ func PasswordProcess(ctx *context.Context) error {
 	ctx.SaveSession(sess)
 
 	ctx.AddFlash(ctx.Tr("flash.user.password-updated"), "success")
-	return ctx.RedirectTo("/settings")
+	return settingsAuthRedirect(ctx)
 }

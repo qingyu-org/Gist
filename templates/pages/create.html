@@ -78,7 +78,7 @@
                             <option value="15days" {{ if eq (toStr .dto.Expire) "15days" }}selected{{ end }}>{{ .locale.Tr "gist.new.expire-15days" }}</option>
                             <option value="custom" {{ if eq (toStr .dto.Expire) "custom" }}selected{{ end }}>{{ .locale.Tr "gist.new.expire-custom" }}</option>
                         </select>
-                        <input type="datetime-local" name="expire_at" id="expire_at" value="{{ .dto.ExpireAt }}" class="input mt-2 h-9 w-full {{ if ne (toStr .dto.Expire) "custom" }}hidden{{ end }}">
+                        <input type="datetime-local" name="expire_at" id="expire_at" value="{{ .dto.ExpireAt }}" aria-label="{{ .locale.Tr "gist.new.expire-custom" }}" class="input mt-2 h-9 w-full {{ if ne (toStr .dto.Expire) "custom" }}hidden{{ end }}">
                     </div>
                 </div>
 
@@ -87,7 +87,7 @@
                 <div class="inline-flex w-full">
                     <button type="submit" id="create-btn" class="btn flex-1 rounded-r-none">{{ .locale.Tr "gist.new.create-public-button" }}</button>
                     <div class="dropdown-menu">
-                        <button type="button" id="vis-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="vis-menu" class="btn -ml-px rounded-l-none px-2">
+                        <button type="button" id="vis-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="vis-menu" aria-label="{{ .locale.Tr "gist.new.visibility" }}" title="{{ .locale.Tr "gist.new.visibility" }}" class="btn -ml-px rounded-l-none px-2">
                             <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div id="vis-menu" data-popover aria-hidden="true" data-side="bottom" data-align="end">

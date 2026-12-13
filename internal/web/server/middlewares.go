@@ -214,7 +214,7 @@ func adminPermission(next Handler) Handler {
 	return func(ctx *context.Context) error {
 		user := ctx.User
 		if user == nil || !user.IsAdmin {
-			return ctx.NotFound("User not found")
+			return ctx.NotFound(ctx.Tr("error.user-not-found"))
 		}
 		return next(ctx)
 	}

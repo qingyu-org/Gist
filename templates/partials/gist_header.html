@@ -2,7 +2,7 @@
 <header class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
-            <a href="{{ .c.ExternalUrl }}/{{ profilePath .gist.User.Username }}" class="shrink-0">
+            <a href="{{ .c.ExternalUrl }}/{{ profilePath .gist.User.Username }}" class="shrink-0" aria-label="{{ .gist.User.Username }}">
                 {{ if not (shouldGenerateAvatar .gist.User) }}
                     <img class="size-12 rounded-full border object-cover" src="{{ avatarUrl .gist.User }}" alt="{{ .gist.User.Username }}" />
                 {{ else }}
@@ -66,8 +66,8 @@
                         <div class="space-y-1">
                             <span class="text-sm font-medium">{{ .locale.Tr "gist.header.embed" }}</span>
                             <div class="flex gap-1">
-                                <input readonly value="{{ .embedScript }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
-                                <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="Copy"
+                                <input readonly value="{{ .embedScript }}" aria-label="{{ .locale.Tr "gist.header.embed" }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
+                                <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="{{ $.locale.Tr "gist.copy" }}"
                                         _="on click
                                              call navigator.clipboard.writeText(the previous <input/>'s value)
                                              set @data-copied to 'true'
@@ -82,8 +82,8 @@
                         <div class="space-y-1">
                             <span class="text-sm font-medium">{{ .locale.Tr "gist.header.clone-http" .httpProtocol }}</span>
                             <div class="flex gap-1">
-                                <input readonly value="{{ .httpCloneUrl }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
-                                <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="Copy"
+                                <input readonly value="{{ .httpCloneUrl }}" aria-label="{{ .locale.Tr "gist.header.clone-http" .httpProtocol }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
+                                <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="{{ $.locale.Tr "gist.copy" }}"
                                         _="on click
                                              call navigator.clipboard.writeText(the previous <input/>'s value)
                                              set @data-copied to 'true'
@@ -99,8 +99,8 @@
                         <div class="space-y-1">
                             <span class="text-sm font-medium">{{ .locale.Tr "gist.header.clone-ssh" }}</span>
                             <div class="flex gap-1">
-                                <input readonly value="{{ .sshCloneUrl }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
-                                <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="Copy"
+                                <input readonly value="{{ .sshCloneUrl }}" aria-label="{{ .locale.Tr "gist.header.clone-ssh" }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
+                                <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="{{ $.locale.Tr "gist.copy" }}"
                                         _="on click
                                              call navigator.clipboard.writeText(the previous <input/>'s value)
                                              set @data-copied to 'true'

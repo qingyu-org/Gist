@@ -1095,6 +1095,14 @@ body.auth-page .og-toast-stack {
     display: none !important;
 }
 
+/* The wrapper is the durable marker, not the class on the native element:
+   after a boosted form POST, htmx can restore the select's class/style from its
+   history snapshot and would otherwise leave the native box visible next to
+   the styled trigger. Keep it hidden for as long as it lives in the wrapper. */
+.og-select > select {
+    display: none !important;
+}
+
 .og-select-trigger {
     display: flex;
     width: 100%;

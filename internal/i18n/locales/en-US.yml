@@ -27,6 +27,10 @@ gist.header.clone-ssh-help: Clone with Git using an SSH key.
 gist.header.embed: Embed
 gist.header.embed-help: Embed this gist to your website.
 gist.header.download-zip: Download ZIP
+gist.header.download-file: Download file
+gist.copy: Copy
+gist.loading-notebook: Loading notebook
+gist.loading-pdf: Loading PDF
 
 gist.raw: Raw
 gist.file-truncated: This file has been truncated.
@@ -56,6 +60,7 @@ gist.new.add-file: Add file
 gist.new.create-public-button: Create public gist
 gist.new.create-unlisted-button: Create unlisted gist
 gist.new.create-private-button: Create private gist
+gist.new.visibility: Choose visibility
 gist.new.preview: Preview
 gist.new.create-a-new-gist: Create a new gist
 gist.new.topics: Topics (separate with spaces)
@@ -234,6 +239,7 @@ settings.create-password-help: Create your password to login to QingyuGist via H
 settings.change-password: Change password
 settings.change-password-help: Change your password to login to QingyuGist via HTTP
 settings.password-label-title: Password
+settings.new-password: New password
 settings.current-password: Current password
 settings.header.account: Account settings
 settings.header.mfa: MFA
@@ -280,6 +286,8 @@ settings.token-expired: expired
 settings.token-created: Token created, make sure to copy it now, you won't be able to see it again!
 settings.token-created-title: Your new token
 settings.token-created-help: Copy it now — it is shown only once and cannot be recovered.
+settings.tokens-empty-title: No access tokens yet
+settings.tokens-empty-help: Create a token to call the API from the command line or a script.
 settings.token-copy: Copy
 settings.token-copied: Copied
 settings.token-deleted: Access token deleted
@@ -338,6 +346,12 @@ auth.totp.scan-qr-code: Scan the QR code below with your authenticator app to en
 
 
 error: Error
+error.http-400: Bad request
+error.http-401: Sign in required
+error.http-403: Access denied
+error.http-404: Page not found
+error.http-500: Server error
+error.user-not-found: User not found
 error.go-home: Back to home
 error.page-not-found: Page not found
 error.bad-request: Bad request
@@ -405,10 +419,10 @@ admin.moderation.result.approved: Approved
 admin.moderation.result.rejected: Rejected
 admin.moderation.result.error: Error
 admin.moderation.result.deferred: Deferred
-admin.moderation.stat.approved: Approved - 7 days
-admin.moderation.stat.rejected: Rejected - 7 days
-admin.moderation.stat.error: Errors - 7 days
-admin.moderation.stat.deferred: Deferred - 7 days
+admin.moderation.stat.approved: Approved · 7 days
+admin.moderation.stat.rejected: Rejected · 7 days
+admin.moderation.stat.error: Errors · 7 days
+admin.moderation.stat.deferred: Deferred · 7 days
 admin.moderation.waiting: "%d gist(s) are waiting for a review."
 admin.moderation.retry: Review now
 admin.moderation.empty: No review has run yet.

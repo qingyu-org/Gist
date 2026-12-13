@@ -118,8 +118,13 @@
             </section>
             {{ end }}
             {{ else }}
-            <div class="text-muted-foreground flex h-full min-h-32 items-center justify-center rounded-xl border border-dashed p-6 text-sm">
-                {{ if .apiEnabled }}{{ .locale.Tr "settings.create-token-help" }}{{ else }}{{ .locale.Tr "settings.api-disabled-warning" }}{{ end }}
+            <div class="text-muted-foreground flex h-full min-h-32 flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-6 text-center text-sm">
+                {{ if .apiEnabled }}
+                <p class="text-foreground font-medium">{{ .locale.Tr "settings.tokens-empty-title" }}</p>
+                <p class="text-xs">{{ .locale.Tr "settings.tokens-empty-help" }}</p>
+                {{ else }}
+                <p>{{ .locale.Tr "settings.api-disabled-warning" }}</p>
+                {{ end }}
             </div>
             {{ end }}
         </div>

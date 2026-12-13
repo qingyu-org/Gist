@@ -3,7 +3,7 @@
      _="on drop(dataTransfer) call event.preventDefault() then set the value of the first <input.form-filename/> in me to dataTransfer.files[0].name">
     <div class="bg-muted/40 flex items-center gap-2 border-b p-2">
         <div class="flex min-w-0 flex-auto">
-            <input type="text" name="name" value="{{ .Filename }}" placeholder="{{ $.locale.Tr "gist.new.filename-with-extension" }}"
+            <input type="text" name="name" value="{{ .Filename }}" placeholder="{{ $.locale.Tr "gist.new.filename-with-extension" }}" aria-label="{{ $.locale.Tr "gist.new.filename-with-extension" }}"
                    class="form-filename input h-9 w-full max-w-xs rounded-r-none"
                    autocomplete="off" data-lpignore data-bwignore data-1p-ignore>
             <button type="button" class="delete-file btn-icon-outline text-destructive hover:bg-destructive -ml-px rounded-l-none hover:text-white" aria-label="{{ $.locale.Tr "gist.edit.delete" }}">
@@ -15,20 +15,20 @@
 
         {{ if not .Binary }}
         <div class="ml-auto hidden items-center gap-2 sm:flex">
-            <select class="editor-indent-type border-input bg-background h-9 rounded-md border px-2 text-xs">
+            <select class="editor-indent-type border-input bg-background h-9 rounded-md border px-2 text-xs" aria-label="{{ $.locale.Tr "gist.new.indent-mode" }}">
                 <optgroup label="{{ $.locale.Tr "gist.new.indent-mode" }}">
                     <option value="space">{{ $.locale.Tr "gist.new.indent-mode-space" }}</option>
                     <option value="tab">{{ $.locale.Tr "gist.new.indent-mode-tab" }}</option>
                 </optgroup>
             </select>
-            <select class="editor-indent-size border-input bg-background h-9 rounded-md border px-2 text-xs">
+            <select class="editor-indent-size border-input bg-background h-9 rounded-md border px-2 text-xs" aria-label="{{ $.locale.Tr "gist.new.indent-size" }}">
                 <optgroup label="{{ $.locale.Tr "gist.new.indent-size" }}">
                     <option value="2">2</option>
                     <option value="4">4</option>
                     <option value="8">8</option>
                 </optgroup>
             </select>
-            <select class="editor-wrap-mode border-input bg-background h-9 rounded-md border px-2 text-xs">
+            <select class="editor-wrap-mode border-input bg-background h-9 rounded-md border px-2 text-xs" aria-label="{{ $.locale.Tr "gist.new.wrap-mode" }}">
                 <optgroup label="{{ $.locale.Tr "gist.new.wrap-mode" }}">
                     <option value="no">{{ $.locale.Tr "gist.new.wrap-mode-no" }}</option>
                     <option value="soft">{{ $.locale.Tr "gist.new.wrap-mode-soft" }}</option>

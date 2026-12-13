@@ -12,6 +12,7 @@
         <form action="{{ .c.ExternalUrl }}/settings/password" method="post">
             {{ .csrfHtml }}
             <input type="hidden" name="_method" value="PUT" />
+            <input type="text" name="username" value="{{ .userLogged.Username }}" autocomplete="username" class="sr-only" tabindex="-1" aria-hidden="true" readonly />
             {{ if .hasPassword }}
             <div class="og-field">
                 <label for="current-password" class="text-sm font-medium">{{ .locale.Tr "settings.current-password" }}</label>
@@ -21,9 +22,9 @@
             </div>
             {{ end }}
             <div class="og-field">
-                <label for="password-change" class="text-sm font-medium">{{ .locale.Tr "settings.password-label-title" }}</label>
+                <label for="password-change" class="text-sm font-medium">{{ if .hasPassword }}{{ .locale.Tr "settings.new-password" }}{{ else }}{{ .locale.Tr "settings.password-label-title" }}{{ end }}</label>
                 <div class="og-field-control">
-                    <input id="password-change" name="password" type="password" required autocomplete="off" class="input h-9 w-full" />
+                    <input id="password-change" name="password" type="password" required autocomplete="new-password" class="input h-9 w-full" />
                 </div>
             </div>
             <div class="flex justify-end border-t px-5 py-3">

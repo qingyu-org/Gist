@@ -357,10 +357,10 @@ func OauthUnlink(ctx *context.Context) error {
 		}
 
 		ctx.AddFlash(ctx.Tr("flash.auth.account-unlinked-oauth", oauth.ProviderDisplayName(providerStr)), "success")
-		return ctx.RedirectTo("/settings")
+		return ctx.RedirectTo("/settings/authentication")
 	}
 
-	return ctx.RedirectTo("/settings")
+	return ctx.RedirectTo("/settings/authentication")
 }
 
 // hasOtherLoginMethod reports whether the user can still log in once the given

@@ -45,7 +45,7 @@
                     <a hx-boost="false" href="{{ $.c.ExternalUrl }}/{{ $.gist.User.Username }}/{{ $.gist.Identifier }}/raw/{{ $.commit }}/{{ $file.Filename }}" class="btn-sm-outline rounded-r-none">{{ $.locale.Tr "gist.raw" }}</a>
                     {{ if $file.MimeType.IsText }}
                     <textarea class="hidden" aria-hidden="true" tabindex="-1">{{ $file.Content }}</textarea>
-                    <button type="button" class="btn-sm-outline copy-btn -ml-px rounded-none" aria-label="Copy"
+                    <button type="button" class="btn-sm-outline copy-btn -ml-px rounded-none" aria-label="{{ $.locale.Tr "gist.copy" }}"
                             _="on click
                                  call navigator.clipboard.writeText(the previous <textarea/>'s value)
                                  set @data-copied to 'true'
@@ -55,7 +55,7 @@
                         <svg class="icon-check size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                     </button>
                     {{ end }}
-                    <a hx-boost="false" href="{{ $.c.ExternalUrl }}/{{ $.gist.User.Username }}/{{ $.gist.Identifier }}/download/{{ $.commit }}/{{ $file.Filename }}" class="btn-sm-outline -ml-px rounded-l-none">
+                    <a hx-boost="false" href="{{ $.c.ExternalUrl }}/{{ $.gist.User.Username }}/{{ $.gist.Identifier }}/download/{{ $.commit }}/{{ $file.Filename }}" class="btn-sm-outline -ml-px rounded-l-none" aria-label="{{ $.locale.Tr "gist.header.download-file" }}" title="{{ $.locale.Tr "gist.header.download-file" }}">
                         <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
                     </a>
                 </span>
@@ -86,7 +86,7 @@
                         <div class="flex justify-center p-6">{{ $file.HTML | safe }}</div>
                     {{ else if isJupyter $file.Filename }}
                         <div class="jupyter notebook p-6">
-                            <div class="text-muted-foreground flex items-center justify-center p-8" role="status" aria-label="Loading notebook">
+                            <div class="text-muted-foreground flex items-center justify-center p-8" role="status" aria-label="{{ $.locale.Tr "gist.loading-notebook" }}">
                                 <svg class="size-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"></path>
@@ -112,7 +112,7 @@
                     <div class="flex justify-center p-6"><video controls class="w-full max-w-lg"><source src="{{ $.c.ExternalUrl }}/{{ $.gist.User.Username }}/{{ $.gist.Identifier }}/raw/{{ $.commit }}/{{ $file.Filename }}" type="{{ $file.MimeType.ContentType }}"></video></div>
                 {{ else if $file.MimeType.IsPDF }}
                     <div class="pdf relative min-h-[700px]" data-src="{{ $.c.ExternalUrl }}/{{ $.gist.User.Username }}/{{ $.gist.Identifier }}/raw/{{ $.commit }}/{{ $file.Filename }}">
-                        <div class="pdf-loading text-muted-foreground absolute inset-0 flex items-center justify-center" role="status" aria-label="Loading PDF">
+                        <div class="pdf-loading text-muted-foreground absolute inset-0 flex items-center justify-center" role="status" aria-label="{{ $.locale.Tr "gist.loading-pdf" }}">
                             <svg class="size-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"></path>

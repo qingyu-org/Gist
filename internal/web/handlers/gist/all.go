@@ -138,7 +138,7 @@ func AllGists(ctx *context.Context) error {
 		fromUser, err = db.GetUserByUsername(fromUserStr)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return ctx.NotFound("User not found")
+				return ctx.NotFound(ctx.Tr("error.user-not-found"))
 			}
 			return ctx.ErrorRes(500, "Error fetching user", err)
 		}

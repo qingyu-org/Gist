@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Admin → Configuration keeps its section shortcuts on small screens and marks
+  the section currently in view; jumping between sections no longer re-renders
+  the form and discard unsaved edits
+- Saving a password, deleting a passkey or unlinking an OAuth provider returns to
+  **Settings → Login & authentication** instead of the account page
+- Gist cards put their counters on their own row on narrow screens, so titles
+  and descriptions are no longer squeezed by the likes/forks/comments/files row
+- The error page title is localized for the common status codes, and a missing
+  profile now says “User not found” in the current language
+- The empty access-token list explains what a token is for, and the change-password
+  field is labelled “New password”
+
+### Fixed
+- A native `<select>` could still appear next to its styled dropdown after an
+  htmx-boosted form submission (for example after creating an access token):
+  the select is now hidden by its wrapper as well, so restoring the element's
+  class/style attributes cannot reveal it again
+- Gist previews no longer wrap the rendered file in a second link, which made
+  links inside Markdown previews invalid and could break the card markup
+- Avatar, copy and download controls on gist cards and pages have accessible
+  labels; embedded/HTTP/SSH clone fields and editor toolbar controls are named
+
 ## [1.3.1](https://github.com/qingyu-org/Gist/releases/tag/v1.3.1) - 2026-12-08
 
 ### Fixed

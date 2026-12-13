@@ -351,7 +351,7 @@ func TestOIDCLoginPKCE(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.NoError(t, resp.Body.Close())
-		require.Equal(t, "/settings", resp.Request.URL.Path, "the session that set the password must stay logged in")
+		require.Equal(t, "/settings/authentication", resp.Request.URL.Path, "the session that set the password must stay logged in")
 
 		user, err := db.GetUserByUsername("carol")
 		require.NoError(t, err)
@@ -546,7 +546,7 @@ func TestOauthUnlink(t *testing.T) {
 			"_csrf": {csrfToken(t, client, settingsPage)},
 		}, nil)
 		require.Equal(t, http.StatusFound, resp.StatusCode)
-		require.Equal(t, "/settings", resp.Header.Get("Location"))
+		require.Equal(t, "/settings/authentication", resp.Header.Get("Location"))
 		require.Empty(t, getUser(t).GithubID)
 	})
 
@@ -575,7 +575,7 @@ func TestOauthUnlink(t *testing.T) {
 				require.Equal(t, http.StatusFound, resp.StatusCode)
 
 				if tc.allowed {
-					require.Equal(t, "/settings", resp.Header.Get("Location"))
+					require.Equal(t, "/settings/authentication", resp.Header.Get("Location"))
 					require.Empty(t, getUser(t).OIDCID)
 					return
 				}

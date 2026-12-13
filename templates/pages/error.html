@@ -1,4 +1,11 @@
 {{ define "content" }}
+{{ $title := httpStatusText .error.Code }}
+{{ if eq .error.Code 400 }}{{ $title = .locale.Tr "error.http-400" }}
+{{ else if eq .error.Code 401 }}{{ $title = .locale.Tr "error.http-401" }}
+{{ else if eq .error.Code 403 }}{{ $title = .locale.Tr "error.http-403" }}
+{{ else if eq .error.Code 404 }}{{ $title = .locale.Tr "error.http-404" }}
+{{ else if eq .error.Code 500 }}{{ $title = .locale.Tr "error.http-500" }}
+{{ end }}
 <div class="flex flex-col items-center justify-center py-16 text-center">
     <div class="bg-muted text-muted-foreground flex size-16 items-center justify-center rounded-full">
         <svg class="size-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -7,7 +14,7 @@
     </div>
 
     <p class="text-muted-foreground mt-6 text-sm font-medium">{{ .locale.Tr "error" }} {{ .error.Code }}</p>
-    <h1 class="mt-1 text-2xl font-bold leading-tight">{{ httpStatusText .error.Code }}</h1>
+    <h1 class="mt-1 text-2xl font-bold leading-tight">{{ $title }}</h1>
     {{ if and (lt .error.Code 500) .error.Message }}
         <p class="text-muted-foreground mt-2 max-w-md text-sm">{{ .error.Message }}</p>
     {{ end }}

@@ -99,6 +99,7 @@
 {{ end }}
 
 {{ define "content" }}
+{{ $self := printf "%s/admin/settings" .c.ExternalUrl }}
 <div class="space-y-6">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div class="space-y-1">
@@ -109,29 +110,40 @@
         <a href="{{ .c.ExternalUrl }}/admin" class="btn-sm-outline w-fit">{{ .locale.Tr "admin.back-to-dashboard" }}</a>
     </header>
 
+    <!-- Section shortcuts for small screens, where the sticky side nav below is
+         hidden. hx-boost is off: an in-page jump must not re-render the form and
+         discard unsaved edits. -->
+    <nav class="bg-background/95 sticky top-14 z-20 flex gap-1 overflow-x-auto border-b py-2 backdrop-blur xl:hidden" aria-label="{{ .locale.Tr "admin.configuration" }}">
+        {{ range .settingSections }}
+        <a href="{{ $self }}#{{ .Key }}" hx-boost="false" data-section-link="{{ .Key }}" class="text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs transition-colors">{{ $.locale.Tr .Label }}</a>
+        {{ end }}
+        <a href="{{ $self }}#instance" hx-boost="false" data-section-link="instance" class="text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs transition-colors">{{ .locale.Tr "admin.instance" }}</a>
+    </nav>
+
     <form method="post" action="{{ .c.ExternalUrl }}/admin/settings" class="grid items-start gap-6 xl:grid-cols-[210px_minmax(0,1fr)]">
         {{ .csrfHtml }}
 
         {{/* The page sets <base href> to the external URL, so fragment-only links
-             would leave this page; the sections are addressed in full instead. */}}
-        {{ $self := printf "%s/admin/settings" .c.ExternalUrl }}
+             would leave this page; the sections are addressed in full instead.
+             hx-boost is off so a section jump only scrolls: a boosted navigation
+             would reload the form and throw away unsaved edits. */}}
         <nav class="hidden xl:sticky xl:top-20 xl:block" aria-label="{{ .locale.Tr "admin.configuration" }}">
             <ul class="space-y-1">
                 {{ range .settingSections }}
                 <li>
-                    <a href="{{ $self }}#{{ .Key }}" class="text-muted-foreground hover:bg-accent hover:text-foreground flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors">
+                    <a href="{{ $self }}#{{ .Key }}" hx-boost="false" data-section-link="{{ .Key }}" class="text-muted-foreground hover:bg-accent hover:text-foreground flex items-center justify-between rounded-md px-3 py-2 text-sm transition-colors">
                         <span>{{ $.locale.Tr .Label }}</span>
                         <span class="text-muted-foreground/70 text-xs">{{ if .Tabs }}{{ len .Tabs }}{{ else }}{{ len .Fields }}{{ end }}</span>
                     </a>
                 </li>
                 {{ end }}
-                <li class="pt-1"><a href="{{ $self }}#instance" class="text-muted-foreground hover:bg-accent hover:text-foreground flex rounded-md px-3 py-2 text-sm transition-colors">{{ .locale.Tr "admin.instance" }}</a></li>
+                <li class="pt-1"><a href="{{ $self }}#instance" hx-boost="false" data-section-link="instance" class="text-muted-foreground hover:bg-accent hover:text-foreground flex rounded-md px-3 py-2 text-sm transition-colors">{{ .locale.Tr "admin.instance" }}</a></li>
             </ul>
         </nav>
 
         <div class="min-w-0 space-y-6">
             {{ range .settingSections }}
-            <section id="{{ .Key }}" class="bg-card scroll-mt-20 overflow-hidden rounded-xl border">
+            <section id="{{ .Key }}" class="bg-card scroll-mt-32 overflow-hidden rounded-xl border xl:scroll-mt-20">
                 <div class="border-b px-5 py-4">
                     <h2 class="text-sm font-semibold tracking-tight">{{ $.locale.Tr .Label }}</h2>
                     {{ if .Tabs }}<p class="text-muted-foreground mt-1 text-xs">{{ $.locale.Tr "admin.oauth-description" }}</p>{{ end }}
@@ -172,7 +184,7 @@
             </section>
             {{ end }}
 
-            <section id="instance" class="bg-card scroll-mt-20 overflow-hidden rounded-xl border">
+            <section id="instance" class="bg-card scroll-mt-32 overflow-hidden rounded-xl border xl:scroll-mt-20">
                 <div class="border-b px-5 py-4">
                     <h2 class="text-sm font-semibold tracking-tight">{{ .locale.Tr "admin.instance" }}</h2>
                     <p class="text-muted-foreground mt-1 text-xs">{{ .locale.Tr "admin.instance-description" }}</p>
@@ -243,6 +255,52 @@
                 dot.classList.toggle('hidden', !toggle.checked);
             }
         });
+
+        // Keep both section shortcut navs in step with the visible section.
+        const sectionLinks = Array.from(document.querySelectorAll('[data-section-link]'));
+        const linksBySection = new Map();
+        const markSection = (id) => {
+            linksBySection.forEach((links, key) => {
+                const active = key === id;
+                links.forEach((link) => {
+                    link.classList.toggle('bg-accent', active);
+                    link.classList.toggle('text-foreground', active);
+                    link.classList.toggle('text-muted-foreground', !active);
+                    if (active) {
+                        link.setAttribute('aria-current', 'location');
+                    } else {
+                        link.removeAttribute('aria-current');
+                    }
+                });
+            });
+        };
+        sectionLinks.forEach((link) => {
+            const id = link.dataset.sectionLink;
+            if (!id) {
+                return;
+            }
+            const links = linksBySection.get(id) || [];
+            links.push(link);
+            linksBySection.set(id, links);
+            link.addEventListener('click', () => markSection(id));
+        });
+        const sections = Array.from(document.querySelectorAll('section[id]'))
+            .filter((section) => linksBySection.has(section.id));
+        if (sections.length) {
+            const observer = new IntersectionObserver((entries) => {
+                const visible = entries
+                    .filter((entry) => entry.isIntersecting)
+                    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                if (visible[0]) {
+                    markSection(visible[0].target.id);
+                }
+            }, {
+                rootMargin: `${window.innerWidth >= 1280 ? -88 : -120}px 0px -55% 0px`,
+                threshold: 0,
+            });
+            sections.forEach((section) => observer.observe(section));
+            markSection(sections[0].id);
+        }
     })();
 </script>
 {{ end }}

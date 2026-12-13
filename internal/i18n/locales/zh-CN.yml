@@ -20,6 +20,10 @@ gist.header.clone-ssh-help: 使用 SSH 密钥通过 Git 克隆。
 gist.header.embed: '嵌入'
 gist.header.embed-help: '将此 Gist 嵌入到您的网站。'
 gist.header.download-zip: 下载 ZIP
+gist.header.download-file: 下载文件
+gist.copy: 复制
+gist.loading-notebook: 正在加载 Notebook
+gist.loading-pdf: 正在加载 PDF
 
 gist.raw: 原始文件
 gist.file-truncated: 此文件已被截断。
@@ -43,6 +47,7 @@ gist.new.add-file: 添加文件
 gist.new.create-public-button: 创建公开的 Gist
 gist.new.create-unlisted-button: 创建非列出的 Gist
 gist.new.create-private-button: 创建私密的 Gist
+gist.new.visibility: 选择可见性
 
 gist.edit.editing: 正在编辑
 gist.edit.change-visibility: 设为
@@ -167,6 +172,8 @@ settings.token-expired: 已过期
 settings.token-created: 令牌已创建，请立即复制保存，离开本页后将无法再次查看！
 settings.token-created-title: 你的新令牌
 settings.token-created-help: 请立即复制保存，该令牌只显示这一次，之后无法找回。
+settings.tokens-empty-title: 还没有访问令牌
+settings.tokens-empty-help: 创建一个令牌，即可从命令行或脚本调用 API。
 settings.token-copy: 复制
 settings.token-copied: 已复制
 settings.token-deleted: 访问令牌已删除
@@ -184,6 +191,12 @@ auth.login-instead: 转到登录
 auth.oauth: 使用 %s 账号继续
 
 error: 错误
+error.http-400: 请求错误
+error.http-401: 请先登录
+error.http-403: 无权访问
+error.http-404: 页面未找到
+error.http-500: 服务器错误
+error.user-not-found: 用户不存在
 
 header.menu.all: 全部
 header.menu.new: 新建
@@ -266,6 +279,7 @@ settings.create-password-help: '创建您的密码以通过 HTTP 的方式登录
 settings.change-password: '修改密码'
 settings.change-password-help: '修改您通过 HTTP 登录到 QingyuGist 的密码'
 settings.password-label-title: '密码'
+settings.new-password: '新密码'
 settings.current-password: '当前密码'
 error.bad-request: '请求错误'
 error.signup-disabled: '注册已被禁用'
@@ -292,10 +306,10 @@ admin.moderation.result.approved: 通过
 admin.moderation.result.rejected: 拒绝
 admin.moderation.result.error: 出错
 admin.moderation.result.deferred: 延后
-admin.moderation.stat.approved: 通过 - 7 天
-admin.moderation.stat.rejected: 拒绝 - 7 天
-admin.moderation.stat.error: 出错 - 7 天
-admin.moderation.stat.deferred: 延后 - 7 天
+admin.moderation.stat.approved: 近 7 天通过
+admin.moderation.stat.rejected: 近 7 天拒绝
+admin.moderation.stat.error: 近 7 天出错
+admin.moderation.stat.deferred: 近 7 天延后
 admin.moderation.waiting: 有 %d 个 gist 正在等待审核。
 admin.moderation.retry: 立即审核
 admin.moderation.empty: 还没有审核记录。
