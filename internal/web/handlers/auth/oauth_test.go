@@ -430,14 +430,14 @@ func csrfToken(t *testing.T, client *http.Client, page string) string {
 	return token[1]
 }
 
-// loginClient returns a client logged in as a user whose password is its
-// username.
+// loginClient returns a client logged in with the password the test helpers
+// assign to the account.
 func loginClient(t *testing.T, base, username string) *http.Client {
 	t.Helper()
 	client := newClient(t)
 	resp, _ := send(t, client, http.MethodPost, base+"/login", url.Values{
 		"username": {username},
-		"password": {username},
+		"password": {test.Password(username)},
 		"_csrf":    {csrfToken(t, client, base+"/login")},
 	}, nil)
 	require.Equal(t, http.StatusFound, resp.StatusCode)

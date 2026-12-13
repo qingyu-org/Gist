@@ -22,7 +22,7 @@ import (
 // with the current and the new commit IDs.
 func newReceivePackBody(t *testing.T, baseUrl, user, gistId string) (body []byte, oldRev, newRev string) {
 	dest := t.TempDir()
-	require.NoError(t, gitClone(baseUrl, "thomas:thomas", user, gistId, dest))
+	require.NoError(t, gitClone(baseUrl, testCreds("thomas"), user, gistId, dest))
 
 	gitOut := func(stdin string, args ...string) []byte {
 		cmd := exec.Command("git", append([]string{"-C", dest}, args...)...)
@@ -105,21 +105,21 @@ func TestGitReceivePackAuthorization(t *testing.T) {
 		{"UploadPackServiceAnonymousPublic", false, "", public, "?service=git-upload-pack", 400},
 		{"UploadPackServiceAnonymousUnlisted", false, "", unlisted, "?service=git-upload-pack", 400},
 		{"UploadPackServiceAnonymousArchived", false, "", archived, "?service=git-upload-pack", 400},
-		{"UploadPackServiceOtherUserPublic", false, "alice:alice", public, "?service=git-upload-pack", 400},
-		{"UploadPackServiceOtherUserPublicRequireLogin", true, "alice:alice", public, "?service=git-upload-pack", 400},
-		{"UploadPackServiceOtherUserUnlistedRequireLogin", true, "alice:alice", unlisted, "?service=git-upload-pack", 400},
+		{"UploadPackServiceOtherUserPublic", false, testCreds("alice"), public, "?service=git-upload-pack", 400},
+		{"UploadPackServiceOtherUserPublicRequireLogin", true, testCreds("alice"), public, "?service=git-upload-pack", 400},
+		{"UploadPackServiceOtherUserUnlistedRequireLogin", true, testCreds("alice"), unlisted, "?service=git-upload-pack", 400},
 		{"UploadPackServiceReadOnlyTokenPrivate", false, "thomas:" + roToken, private, "?service=git-upload-pack", 400},
-		{"UploadPackServiceOwnerPublic", false, "thomas:thomas", public, "?service=git-upload-pack", 400},
-		{"ReceivePackServiceOwnerPublic", false, "thomas:thomas", public, "?service=git-receive-pack", 400},
+		{"UploadPackServiceOwnerPublic", false, testCreds("thomas"), public, "?service=git-upload-pack", 400},
+		{"ReceivePackServiceOwnerPublic", false, testCreds("thomas"), public, "?service=git-receive-pack", 400},
 
 		// Without it, only the owner with write access can push to a gist that
 		// is not archived.
 		{"AnonymousPublic", false, "", public, "", 401},
-		{"OtherUserPublic", false, "alice:alice", public, "", 404},
-		{"OtherUserUnlistedRequireLogin", true, "alice:alice", unlisted, "", 404},
+		{"OtherUserPublic", false, testCreds("alice"), public, "", 404},
+		{"OtherUserUnlistedRequireLogin", true, testCreds("alice"), unlisted, "", 404},
 		{"ReadOnlyTokenPrivate", false, "thomas:" + roToken, private, "", 404},
-		{"OwnerArchived", false, "thomas:thomas", archived, "", 403},
-		{"OwnerPublic", false, "thomas:thomas", public, "", 200},
+		{"OwnerArchived", false, testCreds("thomas"), archived, "", 403},
+		{"OwnerPublic", false, testCreds("thomas"), public, "", 200},
 		{"ReadWriteTokenPrivate", false, "thomas:" + rwToken, private, "", 200},
 	}
 
@@ -165,10 +165,10 @@ func TestGitServiceParameter(t *testing.T) {
 			code    int
 		}{
 			{"UploadPackAnonymous", "git-upload-pack", "", 200},
-			{"UploadPackOtherUser", "git-upload-pack", "alice:alice", 200},
+			{"UploadPackOtherUser", "git-upload-pack", testCreds("alice"), 200},
 			{"ReceivePackAnonymous", "git-receive-pack", "", 401},
-			{"ReceivePackOtherUser", "git-receive-pack", "alice:alice", 404},
-			{"ReceivePackOwner", "git-receive-pack", "thomas:thomas", 200},
+			{"ReceivePackOtherUser", "git-receive-pack", testCreds("alice"), 404},
+			{"ReceivePackOwner", "git-receive-pack", testCreds("thomas"), 200},
 		}
 
 		for _, tt := range tests {
@@ -191,7 +191,7 @@ func TestGitServiceParameter(t *testing.T) {
 	})
 
 	t.Run("UploadPack", func(t *testing.T) {
-		code := postService(t, baseUrl, repoUrl+"/git-upload-pack?service=git-receive-pack", "git-upload-pack", "thomas:thomas", []byte("0000"))
+		code := postService(t, baseUrl, repoUrl+"/git-upload-pack?service=git-receive-pack", "git-upload-pack", testCreds("thomas"), []byte("0000"))
 		require.Equal(t, 400, code)
 	})
 }

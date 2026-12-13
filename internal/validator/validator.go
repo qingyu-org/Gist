@@ -27,8 +27,13 @@ func NewValidator() *QingyuGistValidator {
 	_ = v.RegisterValidation("gisttopics", validateGistTopics)
 	_ = v.RegisterValidation("expirationdate", validateExpirationDate)
 	_ = v.RegisterValidation("themecolor", validateThemeColor)
+	_ = v.RegisterValidation("passwordlength", validatePasswordLength)
 	return &QingyuGistValidator{v}
 }
+
+// MinPasswordLength is the shortest accepted password when one is created or
+// changed. Existing accounts keep working: sign-in does not run this check.
+const MinPasswordLength = 8
 
 // DefaultThemeColor is the accent used when the account has not picked one.
 // It must match the --theme-color fallback in public/css/globals.css.
@@ -65,6 +70,8 @@ func ValidationMessages(err *error, locale *i18n.Locale) string {
 			messages[i] = locale.String("validation.should-only-contain-alphanumeric-characters-and-dashes-and-underscores", e.Field())
 		case "min":
 			messages[i] = locale.String("validation.not-enough", e.Field())
+		case "passwordlength":
+			messages[i] = locale.String("validation.password-too-short", MinPasswordLength)
 		case "notreserved":
 			messages[i] = locale.String("validation.invalid", e.Field())
 		case "gisttopics":
@@ -159,6 +166,13 @@ func validateLdapUsername(fl validator.FieldLevel) bool {
 		}
 	}
 	return hasLetterOrDigit
+}
+
+// validatePasswordLength requires a new password to have at least MinPasswordLength
+// characters. Sign-in does not run it, so accounts created before the rule keep
+// working.
+func validatePasswordLength(fl validator.FieldLevel) bool {
+	return utf8.RuneCountInString(fl.Field().String()) >= MinPasswordLength
 }
 
 func validateThemeColor(fl validator.FieldLevel) bool {

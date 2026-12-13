@@ -391,7 +391,7 @@ func (user *User) HasUploadedAvatar() bool {
 
 type UserDTO struct {
 	Username string `form:"username" validate:"required,max=24,alphanumdash,notreserved"`
-	Password string `form:"password" validate:"required"`
+	Password string `form:"password" validate:"required,passwordlength"`
 }
 
 type OAuthRegisterDTO struct {

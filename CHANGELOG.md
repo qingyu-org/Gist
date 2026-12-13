@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Security
+- Failed sign-in attempts are throttled: five per account and thirty per client
+  address in fifteen minutes, answered with `Retry-After` and a localized 429
+  page. A successful sign-in clears the account's counter
+- New and changed passwords must be at least eight characters. Existing accounts
+  with a shorter password can still sign in, because the check only runs when a
+  password is created or changed
+
 ### Changed
 - Admin → Configuration keeps its section shortcuts on small screens and marks
   the section currently in view; jumping between sections no longer re-renders

@@ -69,7 +69,7 @@ func TestDumbHttpPrivateGistNotDisclosed(t *testing.T) {
 
 	_, _, user, privateId := s.CreateGist(t, "2")
 
-	const ownerCreds = "thomas:thomas"
+	ownerCreds := testCreds("thomas")
 
 	commitSha := masterCommitSha(t, baseUrl, user, privateId, ownerCreds)
 	require.Regexp(t, "^[0-9a-f]{40}$", commitSha)
@@ -110,7 +110,7 @@ func TestDumbHttpPrivateGistNotDisclosed(t *testing.T) {
 		looseObjectPath(user, privateId, blobSha),
 	}
 
-	for _, creds := range []string{"alice:alice", "bogus:not-a-real-account", "thomas:wrongpassword"} {
+	for _, creds := range []string{testCreds("alice"), "bogus:not-a-real-account", "thomas:wrongpassword"} {
 		t.Run("denied/"+creds, func(t *testing.T) {
 			for _, p := range dumbPaths {
 				code, body := dumbGet(t, baseUrl, p, creds)
@@ -133,7 +133,7 @@ func TestDumbHttpPrivateGistNotDisclosed(t *testing.T) {
 	// The smart pull of the private gist by a non-owner must also stay denied.
 	t.Run("smart-pull-non-owner-denied", func(t *testing.T) {
 		code, _ := dumbGet(t, baseUrl,
-			fmt.Sprintf("/%s/%s.git/info/refs?service=git-upload-pack", user, privateId), "alice:alice")
+			fmt.Sprintf("/%s/%s.git/info/refs?service=git-upload-pack", user, privateId), testCreds("alice"))
 		require.Equal(t, 404, code, "smart pull of a private gist by a non-owner must be denied")
 	})
 }

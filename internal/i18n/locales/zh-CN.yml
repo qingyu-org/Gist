@@ -195,8 +195,10 @@ error.http-400: 请求错误
 error.http-401: 请先登录
 error.http-403: 无权访问
 error.http-404: 页面未找到
+error.http-429: 请求过于频繁
 error.http-500: 服务器错误
 error.user-not-found: 用户不存在
+error.too-many-login-attempts: 登录失败次数过多，请稍后再试。
 
 header.menu.all: 全部
 header.menu.new: 新建
@@ -379,6 +381,7 @@ validation.should-not-include-sub-directory: '字段 %s 不应包含子目录'
 validation.should-only-contain-alphanumeric-characters: '字段 %s 只能包含字母、数字、字符'
 validation.should-only-contain-alphanumeric-characters-and-dashes: '字段 %s 应仅包含字母、数字、字符和 ‘-’'
 validation.not-enough: '%s 长度过短'
+validation.password-too-short: '密码至少需要 %d 个字符'
 validation.invalid: '%s 无效'
 html.title.admin-panel: '管理面板'
 settings.ssh-key-exists: SSH 密钥已经存在

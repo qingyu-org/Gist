@@ -67,8 +67,8 @@ func TestGitClonePull(t *testing.T) {
 		{
 			name: "Default",
 			creds: []credTest{
-				{"OwnerAuth", "thomas:thomas", [3]bool{true, true, true}},
-				{"OtherUserAuth", "alice:alice", [3]bool{true, true, false}},
+				{"OwnerAuth", testCreds("thomas"), [3]bool{true, true, true}},
+				{"OtherUserAuth", testCreds("alice"), [3]bool{true, true, false}},
 				{"WrongPassword", "thomas:wrong", [3]bool{true, true, false}},
 				{"WrongUser", "aze:aze", [3]bool{true, true, false}},
 				{"Anonymous", "", [3]bool{true, true, false}},
@@ -78,8 +78,8 @@ func TestGitClonePull(t *testing.T) {
 			name:     "RequireLogin",
 			settings: map[string]string{db.SettingRequireLogin: "1"},
 			creds: []credTest{
-				{"OwnerAuth", "thomas:thomas", [3]bool{true, true, true}},
-				{"OtherUserAuth", "alice:alice", [3]bool{true, true, false}},
+				{"OwnerAuth", testCreds("thomas"), [3]bool{true, true, true}},
+				{"OtherUserAuth", testCreds("alice"), [3]bool{true, true, false}},
 				{"WrongPassword", "thomas:wrong", [3]bool{false, false, false}},
 				{"WrongUser", "aze:aze", [3]bool{false, false, false}},
 				{"Anonymous", "", [3]bool{false, false, false}},
@@ -89,8 +89,8 @@ func TestGitClonePull(t *testing.T) {
 			name:     "AllowGistsWithoutLogin",
 			settings: map[string]string{db.SettingRequireLogin: "1", db.SettingAllowGistsWithoutLogin: "1"},
 			creds: []credTest{
-				{"OwnerAuth", "thomas:thomas", [3]bool{true, true, true}},
-				{"OtherUserAuth", "alice:alice", [3]bool{true, true, false}},
+				{"OwnerAuth", testCreds("thomas"), [3]bool{true, true, true}},
+				{"OtherUserAuth", testCreds("alice"), [3]bool{true, true, false}},
 				{"WrongPassword", "thomas:wrong", [3]bool{true, true, false}},
 				{"WrongUser", "aze:aze", [3]bool{true, true, false}},
 				{"Anonymous", "", [3]bool{true, true, false}},
@@ -176,8 +176,8 @@ func TestGitPush(t *testing.T) {
 	}
 
 	tests := []credTest{
-		{"OwnerAuth", "thomas:thomas", [3]bool{true, true, true}},
-		{"OtherUserAuth", "alice:alice", [3]bool{false, false, false}},
+		{"OwnerAuth", testCreds("thomas"), [3]bool{true, true, true}},
+		{"OtherUserAuth", testCreds("alice"), [3]bool{false, false, false}},
 		{"WrongPassword", "thomas:wrong", [3]bool{false, false, false}},
 		{"WrongUser", "aze:aze", [3]bool{false, false, false}},
 		{"Anonymous", "", [3]bool{false, false, false}},
@@ -191,9 +191,9 @@ func TestGitPush(t *testing.T) {
 			for i, id := range gists {
 				t.Run(labels[i], func(t *testing.T) {
 					dest := t.TempDir()
-					require.NoError(t, gitClone(baseUrl, "thomas:thomas", user, id, dest))
+					require.NoError(t, gitClone(baseUrl, testCreds("thomas"), user, id, dest))
 
-					if tt.creds != "thomas:thomas" {
+					if tt.creds != testCreds("thomas") {
 						require.NoError(t, exec.Command("git", "-C", dest, "remote", "set-url", "origin",
 							"http://"+tt.creds+"@"+baseUrl[len("http://"):]+"/"+user+"/"+id+".git").Run())
 					}
@@ -221,7 +221,7 @@ func TestGitPushArchived(t *testing.T) {
 	_, _, user, gistId := s.CreateGist(t, "0")
 
 	dest := t.TempDir()
-	require.NoError(t, gitClone(baseUrl, "thomas:thomas", user, gistId, dest))
+	require.NoError(t, gitClone(baseUrl, testCreds("thomas"), user, gistId, dest))
 
 	// Pushing works before the gist is archived.
 	require.NoError(t, gitPush(dest, "before.txt", "content"))
@@ -262,7 +262,7 @@ func TestGitExpiredGist(t *testing.T) {
 	var clones [3]string
 	for i, id := range ids {
 		clones[i] = t.TempDir()
-		require.NoError(t, gitClone(baseUrl, "thomas:thomas", user, id, clones[i]))
+		require.NoError(t, gitClone(baseUrl, testCreds("thomas"), user, id, clones[i]))
 
 		gists[i].ExpiresAt = time.Now().Add(-time.Minute).Unix()
 		require.NoError(t, gists[i].UpdateNoTimestamps())
@@ -275,7 +275,7 @@ func TestGitExpiredGist(t *testing.T) {
 		req := httptest.NewRequest("GET", uri, nil)
 		req.Header.Set("User-Agent", "git/2.47.0")
 		if withOwnerAuth {
-			req.SetBasicAuth("thomas", "thomas")
+			req.SetBasicAuth("thomas", webtest.Password("thomas"))
 		}
 		s.RawRequest(t, req, expectedCode)
 	}
@@ -293,7 +293,7 @@ func TestGitExpiredGist(t *testing.T) {
 			gitRequest(t, repoPath+"/info/refs?service=git-receive-pack", true, 404)
 
 			require.Error(t, gitClone(baseUrl, "", user, id, t.TempDir()))
-			require.Error(t, gitClone(baseUrl, "thomas:thomas", user, id, t.TempDir()))
+			require.Error(t, gitClone(baseUrl, testCreds("thomas"), user, id, t.TempDir()))
 			require.Error(t, gitPush(clones[i], "after.txt", "content"))
 		})
 	}
@@ -344,7 +344,7 @@ func TestGitExpiredGistAnswersAsUnknown(t *testing.T) {
 			expiredRepo := "/" + user + "/" + id + ".git"
 			unknownRepo := "/" + user + "/" + strings.Repeat("0", 32) + ".git"
 
-			for _, creds := range []string{"", "thomas:wrong", "nobody:nobody", "thomas:thomas", "alice:alice"} {
+			for _, creds := range []string{"", "thomas:wrong", "nobody:nobody", testCreds("thomas"), testCreds("alice")} {
 				for _, r := range []struct{ method, path string }{
 					{"GET", "/info/refs?service=git-upload-pack"},
 					{"GET", "/info/refs"},
@@ -353,7 +353,7 @@ func TestGitExpiredGistAnswersAsUnknown(t *testing.T) {
 					{"GET", "/info/refs?service=git-receive-pack"},
 					{"POST", "/git-receive-pack"},
 				} {
-					if creds == "thomas:thomas" && r.path == "/info/refs?service=git-receive-pack" {
+					if creds == testCreds("thomas") && r.path == "/info/refs?service=git-receive-pack" {
 						continue
 					}
 					require.Equal(t,
@@ -366,7 +366,7 @@ func TestGitExpiredGistAnswersAsUnknown(t *testing.T) {
 			nbGists, err := db.CountAll(&db.Gist{})
 			require.NoError(t, err)
 			require.Equal(t, `404 "" Check your credentials or make sure you have access to the Gist`,
-				answer(t, "GET", expiredRepo+"/info/refs?service=git-receive-pack", "thomas:thomas"))
+				answer(t, "GET", expiredRepo+"/info/refs?service=git-receive-pack", testCreds("thomas")))
 			nbGistsAfter, err := db.CountAll(&db.Gist{})
 			require.NoError(t, err)
 			require.Equal(t, nbGists, nbGistsAfter)
@@ -410,7 +410,7 @@ func TestGitInitPushParallel(t *testing.T) {
 	s.Register(t, "thomas")
 
 	const n = 10
-	creds := "thomas:thomas"
+	creds := testCreds("thomas")
 
 	// Each push writes a distinct file/content so we can detect misrouting.
 	want := make(map[string]string, n)
@@ -556,10 +556,10 @@ func TestGitCreatePush(t *testing.T) {
 		gistOwner string // if expect=true, verify gist exists at this owner/identifier
 		gistId    string
 	}{
-		{"OwnerCreates", "thomas:thomas", "/thomas/mygist.git", true, "thomas", "mygist"},
-		{"OtherUserCreatesOnOwnUrl", "alice:alice", "/alice/alicegist.git", true, "alice", "alicegist"},
+		{"OwnerCreates", testCreds("thomas"), "/thomas/mygist.git", true, "thomas", "mygist"},
+		{"OtherUserCreatesOnOwnUrl", testCreds("alice"), "/alice/alicegist.git", true, "alice", "alicegist"},
 		{"WrongPassword", "thomas:wrong", "/thomas/newgist.git", false, "", ""},
-		{"OtherUserCannotCreateOnOwner", "alice:alice", "/thomas/hackgist.git", false, "", ""},
+		{"OtherUserCannotCreateOnOwner", testCreds("alice"), "/thomas/hackgist.git", false, "", ""},
 		{"WrongUser", "aze:aze", "/aze/azegist.git", false, "", ""},
 	}
 

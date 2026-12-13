@@ -350,8 +350,10 @@ error.http-400: Bad request
 error.http-401: Sign in required
 error.http-403: Access denied
 error.http-404: Page not found
+error.http-429: Too many requests
 error.http-500: Server error
 error.user-not-found: User not found
+error.too-many-login-attempts: Too many failed sign-in attempts. Wait a few minutes and try again.
 error.go-home: Back to home
 error.page-not-found: Page not found
 error.bad-request: Bad request
@@ -551,6 +553,7 @@ validation.should-only-contain-alphanumeric-characters: Field %s should only con
 validation.should-only-contain-alphanumeric-characters-and-dashes: Field %s should only contain alphanumeric characters and dashes
 validation.should-only-contain-alphanumeric-characters-and-dashes-and-underscores: Field %s should only contain alphanumeric characters, dashes and underscores
 validation.not-enough: Not enough %s
+validation.password-too-short: The password must be at least %d characters
 validation.invalid: Invalid %s
 validation.invalid-gist-topics: Invalid gist topics, they must start with a letter or number, consist of 50 characters or less, and can include hyphens
 validation.invalid-expiration-date: Invalid expiration date, it must be a valid date in the future

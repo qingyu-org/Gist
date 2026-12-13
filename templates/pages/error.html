@@ -4,6 +4,7 @@
 {{ else if eq .error.Code 401 }}{{ $title = .locale.Tr "error.http-401" }}
 {{ else if eq .error.Code 403 }}{{ $title = .locale.Tr "error.http-403" }}
 {{ else if eq .error.Code 404 }}{{ $title = .locale.Tr "error.http-404" }}
+{{ else if eq .error.Code 429 }}{{ $title = .locale.Tr "error.http-429" }}
 {{ else if eq .error.Code 500 }}{{ $title = .locale.Tr "error.http-500" }}
 {{ end }}
 <div class="flex flex-col items-center justify-center py-16 text-center">

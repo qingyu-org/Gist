@@ -62,7 +62,7 @@ func TestGitAuthWithMFA(t *testing.T) {
 				tt.enableMFA(t, gist.UserID)
 			}
 
-			passwordCreds := tt.username + ":" + tt.username
+			passwordCreds := testCreds(tt.username)
 			tokenCreds := tt.username + ":" + token
 			gistUrl := func(creds string) string {
 				return "http://" + creds + "@" + baseUrl[len("http://"):] + "/" + tt.username + "/" + gistId + ".git"

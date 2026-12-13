@@ -38,7 +38,7 @@ func TestPasswordChangeLogsOutOtherSessions(t *testing.T) {
 	sessionB := s.SessionCookie
 
 	s.SessionCookie = sessionA
-	resp := s.Request(t, "PUT", "/settings/password", url.Values{"password": {"newpassword"}, "current_password": {"thomas"}}, 302)
+	resp := s.Request(t, "PUT", "/settings/password", url.Values{"password": {"newpassword"}, "current_password": {webtest.Password("thomas")}}, 302)
 	newSessionA := sessionCookie(resp)
 
 	// the other session is logged out
@@ -59,7 +59,7 @@ func TestPasswordChangeLogsOutOtherSessions(t *testing.T) {
 
 	// only the new password logs in, and the new session is kept
 	s.Logout()
-	s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: "thomas"}, 302)
+	s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: webtest.Password("thomas")}, 302)
 	require.Nil(t, s.User())
 	s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: "newpassword"}, 302)
 	s.Request(t, "GET", "/settings", nil, 200)
@@ -72,7 +72,7 @@ func TestPasswordChangeKeepsTotpLogin(t *testing.T) {
 
 	s.Register(t, "thomas")
 	s.Login(t, "thomas")
-	s.Request(t, "PUT", "/settings/password", url.Values{"password": {"newpassword"}, "current_password": {"thomas"}}, 302)
+	s.Request(t, "PUT", "/settings/password", url.Values{"password": {"newpassword"}, "current_password": {webtest.Password("thomas")}}, 302)
 
 	user, err := db.GetUserByUsername("thomas")
 	require.NoError(t, err)

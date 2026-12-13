@@ -102,6 +102,19 @@ func TestProcessRegister(t *testing.T) {
 		s.Request(t, "POST", "/register", db.UserDTO{Username: "newuser", Password: ""}, 200)
 	})
 
+	t.Run("PasswordLength", func(t *testing.T) {
+		s.Request(t, "POST", "/register", db.UserDTO{Username: "shortpass", Password: "1234567"}, 200)
+		exists, err := db.UserExists("shortpass")
+		require.NoError(t, err)
+		require.False(t, exists, "a password shorter than the minimum must be refused")
+
+		s.Request(t, "POST", "/register", db.UserDTO{Username: "shortpass", Password: "abcdefgh"}, 302)
+		exists, err = db.UserExists("shortpass")
+		require.NoError(t, err)
+		require.True(t, exists)
+		s.Logout()
+	})
+
 	t.Run("RegisterDisabled", func(t *testing.T) {
 		s.Login(t, "thomas")
 		s.Request(t, "PUT", "/admin/settings", url.Values{"key": {"disable-signup"}, "value": {"1"}}, 200)
@@ -174,7 +187,7 @@ func TestProcessLogin(t *testing.T) {
 	s.Register(t, "thomas")
 
 	t.Run("ValidCredentials", func(t *testing.T) {
-		resp := s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: "thomas"}, 302)
+		resp := s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: webtest.Password("thomas")}, 302)
 		require.Equal(t, "/", resp.Header.Get("Location"))
 		require.NotEmpty(t, s.SessionCookie)
 		require.Equal(t, "thomas", s.User().Username)
@@ -204,8 +217,40 @@ func TestProcessLogin(t *testing.T) {
 		s.Request(t, "PUT", "/admin/settings", url.Values{"key": {"disable-login-form"}, "value": {"1"}}, 200)
 		s.Logout()
 
-		s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: "thomas"}, 403)
+		s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: webtest.Password("thomas")}, 403)
 		require.Nil(t, s.User())
+	})
+}
+
+func TestProcessLoginThrottlesFailures(t *testing.T) {
+	s := webtest.Setup(t)
+	defer webtest.Teardown(t)
+
+	s.Register(t, "throttled")
+	s.Logout()
+
+	t.Run("BlocksAfterFailures", func(t *testing.T) {
+		for i := 0; i < 5; i++ {
+			s.Request(t, "POST", "/login", db.UserDTO{Username: "throttled", Password: "wrongpassword"}, 302)
+		}
+
+		resp := s.Request(t, "POST", "/login", db.UserDTO{Username: "throttled", Password: "wrongpassword"}, 429)
+		require.NotEmpty(t, resp.Header.Get("Retry-After"))
+	})
+
+	t.Run("SuccessClearsAccountCounter", func(t *testing.T) {
+		s.Register(t, "throttled-recover")
+		s.Logout()
+
+		for i := 0; i < 4; i++ {
+			s.Request(t, "POST", "/login", db.UserDTO{Username: "throttled-recover", Password: "wrongpassword"}, 302)
+		}
+
+		// The correct password clears the account counter, so one more
+		// mistake is allowed instead of being treated as the sixth failure.
+		s.Login(t, "throttled-recover")
+		s.Logout()
+		s.Request(t, "POST", "/login", db.UserDTO{Username: "throttled-recover", Password: "wrongpassword"}, 302)
 	})
 }
 

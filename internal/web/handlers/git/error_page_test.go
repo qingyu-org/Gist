@@ -122,7 +122,7 @@ func TestGitRouteErrorPageOmitsGist(t *testing.T) {
 		require.NoError(t, err)
 
 		dest = t.TempDir()
-		require.NoError(t, gitClone(baseUrl, "thomas:thomas", "thomas", private.id, dest))
+		require.NoError(t, gitClone(baseUrl, testCreds("thomas"), "thomas", private.id, dest))
 		_, err = os.Stat(filepath.Join(dest, "file.txt"))
 		require.NoError(t, err)
 	})
@@ -138,7 +138,7 @@ func TestGitRouteErrorPageOmitsGist(t *testing.T) {
 		resp := s.RequestWithHeaders(t, "GET", "/thomas/"+private.id+".git/info/refs?service=git-upload-pack", nil, 500, map[string]string{
 			"User-Agent":    "git/2.43.0",
 			"Accept":        "text/html",
-			"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte("thomas:thomas")),
+			"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(testCreds("thomas"))),
 		})
 		body, err := io.ReadAll(resp.Body)
 		require.NoError(t, err)

@@ -2,6 +2,9 @@ package auth
 
 import (
 	"errors"
+	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/qingyu-org/Gist/internal/auth"
 	passwordpkg "github.com/qingyu-org/Gist/internal/auth/password"
@@ -146,16 +149,29 @@ func ProcessLogin(ctx *context.Context) error {
 		return ctx.ErrorRes(400, ctx.Tr("error.cannot-bind-data"), err)
 	}
 
+	// Stop a brute-force attempt before it reaches the password hash. Failures
+	// are counted per account and per client address; see ratelimit.go.
+	ipKey := "ip:" + ctx.RealIP()
+	userKey := "user:" + strings.ToLower(strings.TrimSpace(dto.Username))
+	if wait := loginBlocked(ipKey, userKey); wait > 0 {
+		ctx.Response().Header().Set("Retry-After", strconv.FormatInt(retryAfterSeconds(wait), 10))
+		return ctx.ErrorRes(http.StatusTooManyRequests, ctx.Tr("error.too-many-login-attempts"), nil)
+	}
+
 	user, err = auth.TryAuthentication(dto.Username, dto.Password)
 	if err != nil {
 		var authErr auth.AuthError
 		if errors.As(err, &authErr) {
+			loginFailuresByIP.Fail(ipKey)
+			loginFailuresByUser.Fail(userKey)
 			log.Warn().Msg("Invalid HTTP authentication attempt from " + ctx.RealIP())
 			ctx.AddFlash(ctx.Tr("flash.auth.invalid-credentials"), "error")
 			return ctx.RedirectTo("/login")
 		}
 		return ctx.ErrorRes(500, "Authentication system error", nil)
 	}
+
+	loginFailuresByUser.Reset(userKey)
 
 	// handle MFA
 	var hasWebauthn, hasTotp bool
