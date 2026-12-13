@@ -18,6 +18,7 @@ import (
 	"github.com/qingyu-org/Gist/internal/db"
 	"github.com/qingyu-org/Gist/internal/git"
 	"github.com/qingyu-org/Gist/internal/index"
+	"github.com/qingyu-org/Gist/internal/ratelimit"
 	"github.com/qingyu-org/Gist/internal/settings"
 	"github.com/qingyu-org/Gist/internal/web/context"
 	"github.com/qingyu-org/Gist/internal/web/handlers/metrics"
@@ -173,6 +174,13 @@ func (s *Server) Logout() {
 	s.SessionCookie = ""
 }
 
+// ResetRateLimits clears the shared rate-limit counters. Tests that deliberately
+// repeat failed authentication call it between scenarios so one scenario cannot
+// exhaust another's allowance.
+func (s *Server) ResetRateLimits() {
+	ratelimit.ResetAll()
+}
+
 func (s *Server) CreateGist(t *testing.T, visibility string) (gistPath string, gist *db.Gist, username, identifier string) {
 	s.Request(t, "POST", "/register", db.UserDTO{Username: "thomas", Password: Password("thomas")}, 0)
 	s.Login(t, "thomas")
@@ -231,6 +239,10 @@ func (s *Server) CreateGistAs(t *testing.T, user, visibility string) (string, *d
 }
 
 func Setup(t *testing.T) *Server {
+	// Each test starts with a clean rate-limit slate, so repeated failed
+	// sign-ins in one test cannot block the next one.
+	ratelimit.ResetAll()
+
 	tmpDir := t.TempDir()
 	t.Setenv("QINGYUGIST_SKIP_GIT_HOOKS", "1")
 	// Never let git fall back to an interactive credential prompt when a test

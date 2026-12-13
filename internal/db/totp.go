@@ -55,6 +55,12 @@ func (totp *TOTP) ValidateCode(code string) (bool, error) {
 }
 
 func (totp *TOTP) ValidateRecoveryCode(code string) (bool, error) {
+	// An account can have TOTP without recovery codes (for example one created
+	// before codes were generated). That is "no match", not an internal error.
+	if len(totp.RecoveryCodes) == 0 {
+		return false, nil
+	}
+
 	var hashedCodes []string
 	if err := json.Unmarshal(totp.RecoveryCodes, &hashedCodes); err != nil {
 		return false, err

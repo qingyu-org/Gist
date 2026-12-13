@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/pquerna/otp/totp"
+	passwordpkg "github.com/qingyu-org/Gist/internal/auth/password"
 	ogtotp "github.com/qingyu-org/Gist/internal/auth/totp"
 	"github.com/qingyu-org/Gist/internal/db"
 	webtest "github.com/qingyu-org/Gist/internal/web/test"
@@ -64,6 +65,34 @@ func TestPasswordChangeLogsOutOtherSessions(t *testing.T) {
 	s.Request(t, "POST", "/login", db.UserDTO{Username: "thomas", Password: "newpassword"}, 302)
 	s.Request(t, "GET", "/settings", nil, 200)
 	require.Equal(t, "thomas", s.User().Username)
+}
+
+func TestPasswordChangeThrottlesWrongCurrentPassword(t *testing.T) {
+	s := webtest.Setup(t)
+	defer webtest.Teardown(t)
+
+	s.Register(t, "thomas")
+	s.Login(t, "thomas")
+
+	for i := 0; i < 5; i++ {
+		s.Request(t, "PUT", "/settings/password", url.Values{
+			"password":         {"newpassword"},
+			"current_password": {"wrongpassword"},
+		}, 302)
+	}
+
+	// The correct current password is refused while the account is blocked, so a
+	// stolen session cannot keep guessing once the allowance is gone.
+	s.Request(t, "PUT", "/settings/password", url.Values{
+		"password":         {"newpassword"},
+		"current_password": {webtest.Password("thomas")},
+	}, 302)
+
+	user, err := db.GetUserByUsername("thomas")
+	require.NoError(t, err)
+	ok, err := passwordpkg.VerifyPassword(webtest.Password("thomas"), user.Password)
+	require.NoError(t, err)
+	require.True(t, ok, "the password must not change while the limit is in effect")
 }
 
 func TestPasswordChangeKeepsTotpLogin(t *testing.T) {

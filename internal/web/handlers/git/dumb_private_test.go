@@ -112,6 +112,7 @@ func TestDumbHttpPrivateGistNotDisclosed(t *testing.T) {
 
 	for _, creds := range []string{testCreds("alice"), "bogus:not-a-real-account", "thomas:wrongpassword"} {
 		t.Run("denied/"+creds, func(t *testing.T) {
+			s.ResetRateLimits()
 			for _, p := range dumbPaths {
 				code, body := dumbGet(t, baseUrl, p, creds)
 				require.NotEqualf(t, 200, code,
@@ -132,6 +133,7 @@ func TestDumbHttpPrivateGistNotDisclosed(t *testing.T) {
 
 	// The smart pull of the private gist by a non-owner must also stay denied.
 	t.Run("smart-pull-non-owner-denied", func(t *testing.T) {
+		s.ResetRateLimits()
 		code, _ := dumbGet(t, baseUrl,
 			fmt.Sprintf("/%s/%s.git/info/refs?service=git-upload-pack", user, privateId), testCreds("alice"))
 		require.Equal(t, 404, code, "smart pull of a private gist by a non-owner must be denied")

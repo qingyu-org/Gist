@@ -6,6 +6,10 @@
 - Failed sign-in attempts are throttled: five per account and thirty per client
   address in fifteen minutes, answered with `Retry-After` and a localized 429
   page. A successful sign-in clears the account's counter
+- The same limiter now covers the TOTP prompt, the settings password change,
+  registration and Git over HTTP. A known password can no longer be turned
+  into an unlimited second-factor or account-creation session, and a stolen
+  session cannot keep guessing the current password
 - New and changed passwords must be at least eight characters. Existing accounts
   with a shorter password can still sign in, because the check only runs when a
   password is created or changed
@@ -24,6 +28,8 @@
   field is labelled “New password”
 
 ### Fixed
+- An account with TOTP enabled but no recovery codes now gets the normal
+  "invalid code" answer instead of a 500 when a code does not match
 - A native `<select>` could still appear next to its styled dropdown after an
   htmx-boosted form submission (for example after creating an access token):
   the select is now hidden by its wrapper as well, so restoring the element's

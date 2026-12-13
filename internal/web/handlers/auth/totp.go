@@ -6,6 +6,7 @@ import (
 	passwordpkg "github.com/qingyu-org/Gist/internal/auth/password"
 	"github.com/qingyu-org/Gist/internal/auth/totp"
 	"github.com/qingyu-org/Gist/internal/db"
+	"github.com/qingyu-org/Gist/internal/ratelimit"
 	"github.com/qingyu-org/Gist/internal/web/context"
 )
 
@@ -121,6 +122,22 @@ func FinishTotp(ctx *context.Context) error {
 }
 
 func AssertTotp(ctx *context.Context) error {
+	sess := ctx.GetSession()
+	userId := sess.Values["mfaID"].(uint)
+
+	// The second factor gets its own limit, so a known password cannot be
+	// turned into a code-guessing session. When the limit trips, drop the MFA
+	// session and make the caller start over at the sign-in form, where the
+	// account limit also applies.
+	ipKey := ipLimitKey(ctx)
+	userKey := userIDLimitKey(userId)
+	if wait := ratelimit.Max(totpFailuresByIP.RetryAfter(ipKey), totpFailuresByUser.RetryAfter(userKey)); wait > 0 {
+		delete(sess.Values, "mfaID")
+		ctx.SaveSession(sess)
+		ctx.AddFlash(ctx.Tr("auth.totp.too-many-attempts"), "error")
+		return ctx.RedirectTo("/login")
+	}
+
 	var err error
 	dto := &db.TOTPDTO{}
 	if err := ctx.Bind(dto); err != nil {
@@ -128,12 +145,12 @@ func AssertTotp(ctx *context.Context) error {
 	}
 
 	if err := ctx.Validate(dto); err != nil {
+		totpFailuresByIP.Record(ipKey)
+		totpFailuresByUser.Record(userKey)
 		ctx.AddFlash(ctx.Tr("auth.totp.invalid-code"), "error")
 		return ctx.RedirectTo("/mfa")
 	}
 
-	sess := ctx.GetSession()
-	userId := sess.Values["mfaID"].(uint)
 	var userTotp *db.TOTP
 	if userTotp, err = db.GetTOTPByUserID(userId); err != nil {
 		return ctx.ErrorRes(500, "Cannot get TOTP by UID", err)
@@ -152,6 +169,8 @@ func AssertTotp(ctx *context.Context) error {
 		}
 
 		if !validRecoveryCode {
+			totpFailuresByIP.Record(ipKey)
+			totpFailuresByUser.Record(userKey)
 			ctx.AddFlash(ctx.Tr("auth.totp.invalid-code"), "error")
 			return ctx.RedirectTo("/mfa")
 		}
@@ -159,6 +178,8 @@ func AssertTotp(ctx *context.Context) error {
 		ctx.AddFlash(ctx.Tr("auth.totp.code-used", dto.Code), "warning")
 		redirectUrl = "/settings/authentication"
 	}
+
+	totpFailuresByUser.Reset(userKey)
 
 	var user *db.User
 	if user, err = db.GetUserById(userId); err != nil {

@@ -3,12 +3,26 @@ package git
 import (
 	"encoding/base64"
 	"errors"
+	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/qingyu-org/Gist/internal/auth"
 	"github.com/qingyu-org/Gist/internal/db"
+	"github.com/qingyu-org/Gist/internal/ratelimit"
 	"github.com/qingyu-org/Gist/internal/web/context"
 	"github.com/rs/zerolog/log"
+)
+
+// Git HTTP can be used to guess a password, so it carries the same kind of
+// limits as the sign-in form. The account allowance is a little higher than the
+// form's because Git clients may retry a request, but it still turns a
+// brute-force attempt into a crawl. The address limit is the safety net for one
+// client walking through many accounts.
+var (
+	gitAuthFailuresByIP   = ratelimit.New(100, 15*time.Minute)
+	gitAuthFailuresByUser = ratelimit.New(10, 15*time.Minute)
 )
 
 // authOrFail authenticates the given credentials. The credential is tried as a
@@ -27,8 +41,17 @@ import (
 // `err` is nil for an already-written invalid-credentials response and a
 // renderable error for an internal authentication failure.
 func authOrFail(ctx *context.Context, username, password string, scope, permission uint, invalidCode int, invalidMsg string) (*db.User, error) {
+	ipKey := "ip:" + ctx.RealIP()
+	userKey := "user:" + strings.ToLower(strings.TrimSpace(username))
+	if wait := ratelimit.Max(gitAuthFailuresByIP.RetryAfter(ipKey), gitAuthFailuresByUser.RetryAfter(userKey)); wait > 0 {
+		ctx.Response().Header().Set("Retry-After", strconv.FormatInt(ratelimit.RetryAfterSeconds(wait), 10))
+		return nil, ctx.PlainText(http.StatusTooManyRequests, ctx.Tr("error.too-many-login-attempts"))
+	}
+
 	user, err := auth.TryAuthentication(username, password)
 	if err == nil {
+		gitAuthFailuresByUser.Reset(userKey)
+
 		var hasWebauthn, hasTotp bool
 		if hasWebauthn, hasTotp, err = user.HasMFA(); err != nil {
 			return nil, ctx.ErrorRes(500, "Cannot check for user MFA", err)
@@ -48,10 +71,13 @@ func authOrFail(ctx *context.Context, username, password string, scope, permissi
 	// Fall back to access token authentication.
 	user, token, tokenErr := auth.TryAuthenticationWithAccessToken(username, password, scope, permission)
 	if tokenErr != nil {
+		gitAuthFailuresByIP.Record(ipKey)
+		gitAuthFailuresByUser.Record(userKey)
 		log.Warn().Msg("Invalid HTTP authentication attempt from " + ctx.RealIP())
 		return nil, ctx.PlainText(invalidCode, invalidMsg)
 	}
 	_ = token.UpdateLastUsed()
+	gitAuthFailuresByUser.Reset(userKey)
 
 	return user, nil
 }

@@ -199,6 +199,7 @@ error.http-429: 请求过于频繁
 error.http-500: 服务器错误
 error.user-not-found: 用户不存在
 error.too-many-login-attempts: 登录失败次数过多，请稍后再试。
+error.too-many-registrations: 该地址创建的账号过多，请稍后再试。
 
 header.menu.all: 全部
 header.menu.new: 新建
@@ -373,6 +374,7 @@ flash.user.ssh-key-added: 'SSH 密钥已添加'
 flash.user.ssh-key-deleted: 'SSH 密钥已删除'
 flash.user.password-updated: '密码已更新'
 flash.user.current-password-invalid: '当前密码不正确'
+flash.user.too-many-password-attempts: '密码错误次数过多，请稍后再试。'
 flash.user.username-updated: '用户名已更新'
 flash.settings.account-deleted: 你的账号及其中的所有内容已被删除。
 validation.is-too-long: '字段 %s 太长'
@@ -414,6 +416,7 @@ auth.totp.already-enabled: TOTP 已启用
 auth.totp.invalid-secret: 无效的 TOTP 密钥
 auth.totp.code-used: 恢复代码 %s 已被使用且失效。您可能需要暂时禁用 MFA 或重新生成代码。
 auth.totp.invalid-code: 无效的 TOTP 代码
+auth.totp.too-many-attempts: 验证码错误次数过多，请重新登录。
 auth.totp.disabled: 成功禁用 TOTP
 auth.totp.disable: 禁用 TOTP
 auth.totp.disable-confirm: 确定要禁用双因素认证吗？禁用后您将只能使用密码登录。

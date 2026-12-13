@@ -4,12 +4,12 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/qingyu-org/Gist/internal/auth"
 	passwordpkg "github.com/qingyu-org/Gist/internal/auth/password"
 	"github.com/qingyu-org/Gist/internal/db"
 	"github.com/qingyu-org/Gist/internal/i18n"
+	"github.com/qingyu-org/Gist/internal/ratelimit"
 	"github.com/qingyu-org/Gist/internal/validator"
 	"github.com/qingyu-org/Gist/internal/web/context"
 	"github.com/rs/zerolog/log"
@@ -71,6 +71,14 @@ func ProcessRegister(ctx *context.Context) error {
 		return ctx.ErrorRes(403, ctx.Tr("error.signup-oauth-only"), nil)
 	}
 
+	// New accounts are counted per client address after they are created, so a
+	// validation error does not use up the hourly allowance.
+	ipKey := ipLimitKey(ctx)
+	if wait := registrationsByIP.RetryAfter(ipKey); wait > 0 {
+		ctx.Response().Header().Set("Retry-After", strconv.FormatInt(ratelimit.RetryAfterSeconds(wait), 10))
+		return ctx.ErrorRes(http.StatusTooManyRequests, ctx.Tr("error.too-many-registrations"), nil)
+	}
+
 	ctx.SetData("title", ctx.TrH("auth.new-account"))
 	ctx.SetData("htmlTitle", ctx.TrH("auth.new-account"))
 
@@ -106,6 +114,7 @@ func ProcessRegister(ctx *context.Context) error {
 	if err = user.Create(); err != nil {
 		return ctx.ErrorRes(500, "Cannot create user", err)
 	}
+	registrationsByIP.Record(ipKey)
 
 	if user.ID == 1 {
 		if err = user.SetAdmin(); err != nil {
@@ -151,10 +160,10 @@ func ProcessLogin(ctx *context.Context) error {
 
 	// Stop a brute-force attempt before it reaches the password hash. Failures
 	// are counted per account and per client address; see ratelimit.go.
-	ipKey := "ip:" + ctx.RealIP()
-	userKey := "user:" + strings.ToLower(strings.TrimSpace(dto.Username))
-	if wait := loginBlocked(ipKey, userKey); wait > 0 {
-		ctx.Response().Header().Set("Retry-After", strconv.FormatInt(retryAfterSeconds(wait), 10))
+	ipKey := ipLimitKey(ctx)
+	userKey := userLimitKey(dto.Username)
+	if wait := ratelimit.Max(loginFailuresByIP.RetryAfter(ipKey), loginFailuresByUser.RetryAfter(userKey)); wait > 0 {
+		ctx.Response().Header().Set("Retry-After", strconv.FormatInt(ratelimit.RetryAfterSeconds(wait), 10))
 		return ctx.ErrorRes(http.StatusTooManyRequests, ctx.Tr("error.too-many-login-attempts"), nil)
 	}
 
@@ -162,8 +171,8 @@ func ProcessLogin(ctx *context.Context) error {
 	if err != nil {
 		var authErr auth.AuthError
 		if errors.As(err, &authErr) {
-			loginFailuresByIP.Fail(ipKey)
-			loginFailuresByUser.Fail(userKey)
+			loginFailuresByIP.Record(ipKey)
+			loginFailuresByUser.Record(userKey)
 			log.Warn().Msg("Invalid HTTP authentication attempt from " + ctx.RealIP())
 			ctx.AddFlash(ctx.Tr("flash.auth.invalid-credentials"), "error")
 			return ctx.RedirectTo("/login")

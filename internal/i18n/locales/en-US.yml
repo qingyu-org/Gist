@@ -332,6 +332,7 @@ auth.totp.regenerate-recovery-codes: Regenerate recovery codes
 auth.totp.already-enabled: TOTP is already enabled
 auth.totp.invalid-secret: Invalid TOTP secret
 auth.totp.invalid-code: Invalid TOTP code
+auth.totp.too-many-attempts: Too many incorrect codes. Sign in again to continue.
 auth.totp.code-used: The recovery code %s was used, it is now invalid. You may want to disable MFA for now or regenerate your codes.
 auth.totp.disabled: TOTP successfully disabled
 auth.totp.disable: Disable TOTP
@@ -354,6 +355,7 @@ error.http-429: Too many requests
 error.http-500: Server error
 error.user-not-found: User not found
 error.too-many-login-attempts: Too many failed sign-in attempts. Wait a few minutes and try again.
+error.too-many-registrations: Too many accounts were created from this address. Try again later.
 error.go-home: Back to home
 error.page-not-found: Page not found
 error.bad-request: Bad request
@@ -543,6 +545,7 @@ flash.user.ssh-key-added: SSH key added
 flash.user.ssh-key-deleted: SSH key deleted
 flash.user.password-updated: Password updated
 flash.user.current-password-invalid: The current password is incorrect
+flash.user.too-many-password-attempts: Too many incorrect passwords. Wait a few minutes and try again.
 flash.user.username-updated: Username updated
 flash.settings.account-deleted: Your account and everything in it has been deleted.
 

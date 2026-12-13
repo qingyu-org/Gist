@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"testing"
@@ -178,6 +179,27 @@ func TestLoginPage(t *testing.T) {
 			"disableForm": true,
 		})
 	})
+}
+
+func TestProcessRegisterThrottlesByAddress(t *testing.T) {
+	s := webtest.Setup(t)
+	defer webtest.Teardown(t)
+
+	for i := 0; i < 20; i++ {
+		s.Register(t, fmt.Sprintf("user%d", i))
+	}
+
+	// The allowance is counted after a successful creation, so the next one is
+	// refused before a user row is written.
+	resp := s.Request(t, "POST", "/register", db.UserDTO{
+		Username: "user20",
+		Password: webtest.Password("user20"),
+	}, 429)
+	require.NotEmpty(t, resp.Header.Get("Retry-After"))
+
+	exists, err := db.UserExists("user20")
+	require.NoError(t, err)
+	require.False(t, exists)
 }
 
 func TestProcessLogin(t *testing.T) {

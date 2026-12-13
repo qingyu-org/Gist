@@ -1,13 +1,21 @@
 package settings
 
 import (
+	"strconv"
+	"time"
+
 	passwordpkg "github.com/qingyu-org/Gist/internal/auth/password"
 	"github.com/qingyu-org/Gist/internal/db"
 	"github.com/qingyu-org/Gist/internal/i18n"
+	"github.com/qingyu-org/Gist/internal/ratelimit"
 	"github.com/qingyu-org/Gist/internal/validator"
 	"github.com/qingyu-org/Gist/internal/web/context"
-	"strconv"
 )
+
+// passwordChangeFailures slows down guessing the current password from a
+// stolen session. It is keyed by account ID and only counts wrong current
+// passwords, not validation errors on the new one.
+var passwordChangeFailures = ratelimit.New(5, 15*time.Minute)
 
 func settingsAuthRedirect(ctx *context.Context) error {
 	if ctx.FormValue("_legacy_account") == "1" {
@@ -54,14 +62,22 @@ func PasswordProcess(ctx *context.Context) error {
 	// cannot be turned into a permanent account takeover. Accounts created
 	// through OAuth have no password yet and skip this step.
 	if user.Password != "" {
+		key := "user:" + strconv.FormatUint(uint64(user.ID), 10)
+		if wait := passwordChangeFailures.RetryAfter(key); wait > 0 {
+			ctx.AddFlash(ctx.Tr("flash.user.too-many-password-attempts"), "error")
+			return settingsAuthRedirect(ctx)
+		}
+
 		ok, verifyErr := passwordpkg.VerifyPassword(ctx.FormValue("current_password"), user.Password)
 		if verifyErr != nil {
 			return ctx.ErrorRes(500, "Cannot verify password", verifyErr)
 		}
 		if !ok {
+			passwordChangeFailures.Record(key)
 			ctx.AddFlash(ctx.Tr("flash.user.current-password-invalid"), "error")
 			return ctx.RedirectTo("/settings/authentication")
 		}
+		passwordChangeFailures.Reset(key)
 	}
 
 	password, err := passwordpkg.HashPassword(dto.Password)
