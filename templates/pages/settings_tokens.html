@@ -11,10 +11,7 @@
         <div class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center">
             <code class="bg-muted min-w-0 flex-1 truncate rounded-md px-3 py-2 font-mono text-sm select-all">{{ . }}</code>
             <button type="button" class="btn-sm-outline shrink-0"
-                    _="on click call navigator.clipboard.writeText('{{ . }}')
-                       then set my textContent to '{{ $.locale.Tr "settings.token-copied" }}'
-                       wait 1.5s
-                       set my textContent to '{{ $.locale.Tr "settings.token-copy" }}'">{{ $.locale.Tr "settings.token-copy" }}</button>
+                    data-copy-sibling="code" data-copied-label="{{ $.locale.Tr "settings.token-copied" }}">{{ $.locale.Tr "settings.token-copy" }}</button>
         </div>
     </section>
     {{ end }}
@@ -112,7 +109,7 @@
                         {{ $.csrfHtml }}
                         <input type="hidden" name="_method" value="DELETE" />
                         <button type="submit" class="btn-sm bg-destructive text-white hover:bg-destructive/90"
-                                _="on click if not window.confirm('{{ $.locale.Tr "settings.delete-token-confirm" }}') halt the event">{{ $.locale.Tr "settings.delete-token" }}</button>
+                                data-confirm="{{ $.locale.Tr "settings.delete-token-confirm" }}">{{ $.locale.Tr "settings.delete-token" }}</button>
                     </form>
                 </div>
             </section>

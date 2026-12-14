@@ -7,10 +7,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/qingyu-org/Gist/internal/auth/password"
 	ogtotp "github.com/qingyu-org/Gist/internal/auth/totp"
 	"github.com/qingyu-org/Gist/internal/config"
+	"gorm.io/gorm"
 )
 
 type TOTP struct {
@@ -19,8 +21,16 @@ type TOTP struct {
 	User          User `gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 	Secret        string
 	RecoveryCodes jsonData `gorm:"type:json"`
-	CreatedAt     int64
-	LastUsedAt    int64
+	// RecoveryCodesVersion is incremented on every recovery code change. It is
+	// the compare-and-swap version used when consuming a code, so concurrent
+	// requests cannot reuse the same code or restore previously consumed ones.
+	RecoveryCodesVersion int64
+	CreatedAt            int64
+	LastUsedAt           int64
+	// LastUsedStep is the 30-second time step of the most recent passcode that
+	// was accepted. Passcodes from the same or an earlier step are rejected, so
+	// a captured code cannot be replayed within its validity window.
+	LastUsedStep int64
 }
 
 func GetTOTPByUserID(userID uint) (*TOTP, error) {
@@ -40,58 +50,133 @@ func (totp *TOTP) StoreSecret(secret string) error {
 	return nil
 }
 
-func (totp *TOTP) ValidateCode(code string) (bool, error) {
+func (totp *TOTP) decryptSecret() (string, error) {
 	ciphertext, err := base64.URLEncoding.DecodeString(totp.Secret)
 	if err != nil {
-		return false, err
+		return "", err
 	}
-
 	secretBytes, err := ogtotp.AESDecrypt(config.SecretKey, ciphertext)
 	if err != nil {
-		return false, err
+		return "", err
 	}
+	return string(secretBytes), nil
+}
 
-	return ogtotp.Validate(code, string(secretBytes)), nil
+// ValidateCodeStep verifies a TOTP passcode against the server clock and
+// returns the time step that produced it. Callers must still call ConsumeStep
+// before treating the passcode as accepted, so the same step cannot be used
+// twice.
+func (totp *TOTP) ValidateCodeStep(code string) (int64, bool, error) {
+	secret, err := totp.decryptSecret()
+	if err != nil {
+		return 0, false, err
+	}
+	step, ok := ogtotp.ValidateStep(code, secret, time.Now())
+	return step, ok, nil
+}
+
+// ConsumeStep records step as used. It reports false when the step (or a
+// newer one) was already consumed, rejecting replays. The conditional UPDATE
+// makes the check atomic across concurrent login requests. COALESCE treats a
+// legacy row whose last_used_step is still NULL as never used, so an upgrade
+// cannot lock an existing TOTP account out.
+func (totp *TOTP) ConsumeStep(step int64) (bool, error) {
+	res := db.Model(&TOTP{}).
+		Where("id = ? AND COALESCE(last_used_step, 0) < ?", totp.ID, step).
+		Update("last_used_step", step)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return false, nil
+	}
+	totp.LastUsedStep = step
+	return true, nil
 }
 
 func (totp *TOTP) ValidateRecoveryCode(code string) (bool, error) {
-	// An account can have TOTP without recovery codes (for example one created
-	// before codes were generated). That is "no match", not an internal error.
-	if len(totp.RecoveryCodes) == 0 {
-		return false, nil
-	}
+	// Validate against the current row and remove the matched code with a
+	// compare-and-swap on RecoveryCodesVersion. A stale snapshot can neither
+	// accept the same code twice across concurrent requests nor write earlier
+	// consumed codes back when two different codes are consumed concurrently.
+	for attempt := 0; attempt < 16; attempt++ {
+		var current TOTP
+		if err := db.Where("id = ?", totp.ID).First(&current).Error; err != nil {
+			return false, err
+		}
+		// An account can have TOTP without recovery codes (for example one
+		// created before codes were generated). That is "no match", not an
+		// internal error.
+		if len(current.RecoveryCodes) == 0 {
+			return false, nil
+		}
 
-	var hashedCodes []string
-	if err := json.Unmarshal(totp.RecoveryCodes, &hashedCodes); err != nil {
-		return false, err
-	}
+		var hashedCodes []string
+		if err := json.Unmarshal(current.RecoveryCodes, &hashedCodes); err != nil {
+			return false, err
+		}
 
-	for i, hashedCode := range hashedCodes {
-		ok, err := password.VerifyPassword(code, hashedCode)
+		matched := -1
+		for i, hashedCode := range hashedCodes {
+			ok, err := password.VerifyPassword(code, hashedCode)
+			if err != nil {
+				return false, err
+			}
+			if ok {
+				matched = i
+				break
+			}
+		}
+		if matched == -1 {
+			return false, nil
+		}
+
+		remaining, err := json.Marshal(slices.Delete(hashedCodes, matched, matched+1))
 		if err != nil {
 			return false, err
 		}
-		if ok {
-			codesJson, _ := json.Marshal(slices.Delete(hashedCodes, i, i+1))
-			totp.RecoveryCodes = codesJson
-			return true, db.Model(&totp).Updates(TOTP{RecoveryCodes: codesJson}).Error
+		res := db.Model(&TOTP{}).
+			Where("id = ? AND COALESCE(recovery_codes_version, 0) = ?", totp.ID, current.RecoveryCodesVersion).
+			Updates(map[string]interface{}{
+				"recovery_codes":         jsonData(remaining),
+				"recovery_codes_version": current.RecoveryCodesVersion + 1,
+			})
+		if res.Error != nil {
+			return false, res.Error
 		}
+		if res.RowsAffected == 1 {
+			totp.RecoveryCodes = remaining
+			totp.RecoveryCodesVersion = current.RecoveryCodesVersion + 1
+			return true, nil
+		}
+		// Another request changed the codes between our read and write.
+		// Reload and verify again against the fresh row.
 	}
 	return false, nil
 }
-
 func (totp *TOTP) GenerateRecoveryCodes() ([]string, error) {
 	codes, plainCodes, err := generateRandomCodes()
 	if err != nil {
 		return nil, err
 	}
 
-	codesJson, _ := json.Marshal(codes)
+	codesJson, err := json.Marshal(codes)
+	if err != nil {
+		return nil, err
+	}
+	res := db.Model(&TOTP{}).
+		Where("id = ?", totp.ID).
+		Updates(map[string]interface{}{
+			"recovery_codes":         jsonData(codesJson),
+			"recovery_codes_version": gorm.Expr("COALESCE(recovery_codes_version, 0) + 1"),
+		})
+	if res.Error != nil {
+		return nil, res.Error
+	}
 	totp.RecoveryCodes = codesJson
-
-	return plainCodes, db.Model(&totp).Updates(TOTP{RecoveryCodes: codesJson}).Error
+	totp.RecoveryCodesVersion++
+	return plainCodes, nil
 }
-
 func (totp *TOTP) Create() error {
 	return db.Create(&totp).Error
 }

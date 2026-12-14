@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -163,6 +164,7 @@ func AdminUserDelete(ctx *context.Context) error {
 		return ctx.ErrorRes(500, "Cannot delete this user", err)
 	}
 	qingyugistssh.SyncAuthorizedKeysLogged()
+	recordAudit(ctx, "user.delete", user.Username, "")
 
 	ctx.AddFlash(ctx.Tr("flash.admin.user-deleted"), "success")
 	return ctx.RedirectTo("/admin/users")
@@ -179,6 +181,7 @@ func AdminGistDelete(ctx *context.Context) error {
 	}
 
 	gist.RemoveFromIndex()
+	recordAudit(ctx, "gist.delete", gist.User.Username+"/"+gist.Identifier(), gist.Title)
 
 	ctx.AddFlash(ctx.Tr("flash.admin.gist-deleted"), "success")
 	return ctx.RedirectTo("/admin/gists")
@@ -234,6 +237,7 @@ var configSectionMeta = map[settings.Category]struct {
 	settings.CategoryComments:   {"settings.category.comments", "message-square"},
 	settings.CategorySearch:     {"settings.category.search", "search"},
 	settings.CategorySecurity:   {"settings.category.security", "shield-check"},
+	settings.CategoryRetention:  {"settings.category.retention", "archive"},
 	settings.CategoryModeration: {"settings.category.moderation", "sparkles"},
 	settings.CategoryGit:        {"settings.category.git", "git-branch"},
 	settings.CategoryAPI:        {"settings.category.api", "plug"},
@@ -291,6 +295,7 @@ func AdminConfig(ctx *context.Context) error {
 // field first so a single bad value does not leave the instance half-updated.
 func AdminUpdateConfig(ctx *context.Context) error {
 	values := make(map[string]string, len(settings.AllDefinitions()))
+	before := settings.Snapshot()
 	var errs []string
 
 	for _, d := range settings.AllDefinitions() {
@@ -342,6 +347,16 @@ func AdminUpdateConfig(ctx *context.Context) error {
 		return ctx.Html("admin_config.html")
 	}
 
+	// Record which settings changed, never their values: a change may involve a
+	// secret (API key, LDAP password) that must not be copied into the audit log.
+	var changed []string
+	for _, d := range settings.AllDefinitions() {
+		if value, ok := values[d.Key]; ok && before[d.Key] != value {
+			changed = append(changed, d.Key)
+		}
+	}
+	recordAudit(ctx, "settings.update", "", strings.Join(changed, ", "))
+
 	ctx.AddFlash(ctx.Tr("flash.admin.config-saved"), "success")
 	return ctx.RedirectTo("/admin/settings")
 }
@@ -361,6 +376,7 @@ func AdminSetConfig(ctx *context.Context) error {
 	if err := settings.Set(key, value); err != nil {
 		return ctx.ErrorRes(400, "Invalid setting", err)
 	}
+	recordAudit(ctx, "settings.update", key, "")
 
 	return ctx.JSON(200, map[string]interface{}{
 		"success": true,
@@ -418,6 +434,8 @@ func AdminInvitationsCreate(ctx *context.Context) error {
 	if err := invitation.Create(); err != nil {
 		return ctx.ErrorRes(500, "Cannot create invitation", err)
 	}
+	// The code itself is a credential and is deliberately left out.
+	recordAudit(ctx, "invitation.create", fmt.Sprintf("invitation#%d", invitation.ID), fmt.Sprintf("max-uses=%d", invitation.NbMax))
 
 	ctx.AddFlash(ctx.Tr("flash.admin.invitation-created"), "success")
 	return ctx.RedirectTo("/admin/invitations")
@@ -433,6 +451,7 @@ func AdminInvitationsDelete(ctx *context.Context) error {
 	if err := invitation.Delete(); err != nil {
 		return ctx.ErrorRes(500, "Cannot delete this invitation", err)
 	}
+	recordAudit(ctx, "invitation.delete", fmt.Sprintf("invitation#%d", invitation.ID), "")
 
 	ctx.AddFlash(ctx.Tr("flash.admin.invitation-deleted"), "success")
 	return ctx.RedirectTo("/admin/invitations")

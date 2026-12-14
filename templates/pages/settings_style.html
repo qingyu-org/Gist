@@ -163,17 +163,5 @@
 
     {{/* A quick light/dark override from the header is kept in localStorage. The
          account preference saved here should win, so drop the override. */}}
-    <script nonce="{{ .cspNonce }}">
-        document.querySelectorAll('input[type="color"]').forEach((input) => {
-            const output = input.parentElement?.querySelector('[data-color-value]');
-            if (!output) return;
-            const sync = () => { output.textContent = input.value.toUpperCase(); };
-            input.addEventListener('input', sync);
-            sync();
-        });
-        document.querySelector('form[action$="/settings/style"]')?.addEventListener('submit', () => {
-            localStorage.removeItem('theme');
-        });
-    </script>
 </div>
 {{ end }}

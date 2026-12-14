@@ -5,10 +5,19 @@ import {HighlightStyle, LanguageDescription, syntaxHighlighting} from "@codemirr
 import {languages} from "@codemirror/language-data";
 import {tags} from "@lezer/highlight";
 
+// The latest initEditorPage's draft flusher, if any. Registered once at module
+// scope so repeated hx-boost initializations cannot pile up global listeners.
+let flushActiveDraft: (() => void) | null = null;
+window.addEventListener("pagehide", () => flushActiveDraft?.());
+document.addEventListener("htmx:beforeSwap", () => flushActiveDraft?.());
+
 function initEditorPage() {
     let editorsParentdom = document.getElementById("editors");
     // Not on an editor page, or already initialized for this DOM.
-    if (!editorsParentdom || editorsParentdom.dataset.editorReady) return;
+    if (!editorsParentdom || editorsParentdom.dataset.editorReady) {
+        if (!editorsParentdom) flushActiveDraft = null;
+        return;
+    }
     editorsParentdom.dataset.editorReady = "1";
 
     // Clear any editors rendered into a restored hx-boost history snapshot so we
@@ -20,6 +29,26 @@ function initEditorPage() {
     let editorsjs: EditorView[] = [];
     let editorHighlightCompartments: {editor: EditorView, conf: Compartment}[] = [];
     let allEditorsdom = editorsParentdom.querySelectorAll(":scope > .editor");
+    const editorByDom = new WeakMap<HTMLElement, EditorView>();
+    let scheduleDraftSave: () => void = () => {};
+
+    // Dropping a file on an editor row fills its filename input. Only file
+    // drags are intercepted so dragging text inside CodeMirror keeps working.
+    const hasDraggedFiles = (event: DragEvent) =>
+        Array.from(event.dataTransfer?.types ?? []).includes("Files");
+    const bindEditorDrop = (dom: HTMLElement) => {
+        dom.addEventListener("dragover", (event) => {
+            if (hasDraggedFiles(event)) event.preventDefault();
+        });
+        dom.addEventListener("drop", (event) => {
+            if (!hasDraggedFiles(event)) return;
+            const file = event.dataTransfer?.files?.[0];
+            if (!file) return;
+            event.preventDefault();
+            const filename = dom.querySelector<HTMLInputElement>(".form-filename");
+            if (filename) filename.value = file.name;
+        });
+    };
 
     const txtFacet = Facet.define<string>({
         combine(values) {
@@ -85,6 +114,7 @@ function initEditorPage() {
     const newEditor = (dom: HTMLElement, value: string = ""): EditorView => {
         const languageConf = new Compartment();
         const highlightConf = new Compartment();
+        bindEditorDrop(dom);
 
         let editor = new EditorView({
             doc: value,
@@ -102,11 +132,15 @@ function initEditorPage() {
                 indentType.of(txtFacet.of("space")),
                 languageConf.of([]),
                 highlightConf.of(currentHighlight()),
+                EditorView.updateListener.of((update) => {
+                    if (update.docChanged) scheduleDraftSave();
+                }),
                 // Fallback comment token (#) so Mod-/ works on plain text /
                 // config files; an actual language takes precedence over this.
                 Prec.lowest(EditorState.languageData.of(() => [{commentTokens: {line: "#"}}])),
             ],
         });
+        editorByDom.set(dom, editor);
 
         // CodeMirror is mounted; drop the loading spinner.
         dom.querySelector(".editor-loading")?.remove();
@@ -209,6 +243,7 @@ function initEditorPage() {
                     if (hIdx !== -1) editorHighlightCompartments.splice(hIdx, 1);
                 }
                 dom.remove();
+                scheduleDraftSave();
             };
         }
 
@@ -292,16 +327,272 @@ function initEditorPage() {
             let currEditor = newEditor(el, el.querySelector<HTMLInputElement>(".form-filecontent")!.value);
             editorsjs.push(currEditor);
         } else if (el.hasAttribute('data-binary-original-name')) {
-            // For binary files, just set up the delete button
+            // For binary files, just set up the drop zone and the delete button
+            bindEditorDrop(el);
             let deleteBtn = el.querySelector<HTMLButtonElement>("button.delete-file");
             if (deleteBtn) {
                 deleteBtn.onclick = () => {
                     if (!confirm("Are you sure you want to delete this file?")) return;
                     el.remove();
+                    scheduleDraftSave();
                 };
             }
         }
     });
+
+    // Draft autosave. The form keeps a copy of its text fields and text files
+    // in localStorage, scoped per form (user for new gists, gist id for edits),
+    // so a reload or accidental navigation does not throw away unsaved work.
+    // Binary rows and uploads are not part of the draft; their filenames still
+    // live in the DOM and are submitted as before.
+    const form = document.querySelector<HTMLFormElement>("form#create");
+    const draftKey = form?.dataset.draftKey ?? "";
+    const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+    const MAX_DRAFT_CHARS = 1_000_000;
+    const DRAFT_VISIBILITIES = ["0", "1", "2"];
+    const DRAFT_EXPIRIES = ["never", "1hour", "12hours", "1day", "7days", "15days", "custom"];
+    const DRAFT_EXPIRE_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+    type DraftFile = { name: string; content: string };
+    type StoredDraft = {
+        savedAt: number;
+        title: string;
+        description: string;
+        topics: string;
+        url: string;
+        visibility: string;
+        expire: string;
+        expireAt: string;
+        files: DraftFile[];
+    };
+    let draftTimer: number | undefined;
+    let submitted = false;
+    // While a stored draft is offered in the banner, autosave stays paused:
+    // otherwise a focusout or pagehide from the untouched form would overwrite
+    // the pending draft before the user chooses restore or discard.
+    let draftDecisionPending = false;
+
+    const readField = (id: string): string => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+        return el?.value ?? "";
+    };
+    const writeField = (id: string, value: string): void => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+        if (el) el.value = value;
+    };
+    const readVisibility = (): string => readField("gist-visibility") || "0";
+    const readExpire = (): string => readField("expire") || "never";
+    const collectDraft = (): StoredDraft => ({
+        savedAt: Date.now(),
+        title: readField("title"),
+        description: readField("description"),
+        topics: readField("topics"),
+        url: readField("url"),
+        visibility: readVisibility(),
+        expire: readExpire(),
+        expireAt: readField("expire_at"),
+        files: Array.from(editorsParentdom.querySelectorAll<HTMLElement>(":scope > .editor"))
+            .map((dom) => {
+                const editor = editorByDom.get(dom);
+                if (!editor) return null;
+                return {
+                    name: dom.querySelector<HTMLInputElement>(".form-filename")?.value ?? "",
+                    content: editor.state.doc.toString(),
+                };
+            })
+            .filter((file): file is DraftFile => file !== null),
+    });
+    const sameDraftContent = (a: StoredDraft, b: StoredDraft): boolean =>
+        a.title === b.title && a.description === b.description && a.topics === b.topics &&
+        a.url === b.url && a.visibility === b.visibility && a.expire === b.expire &&
+        a.expireAt === b.expireAt && JSON.stringify(a.files) === JSON.stringify(b.files);
+
+    const saveDraft = (): void => {
+        if (!draftKey || submitted || draftDecisionPending) return;
+        try {
+            const draft = collectDraft();
+            const empty = !draft.title && !draft.description && !draft.topics && !draft.url &&
+                draft.visibility === "0" && draft.expire === "never" && !draft.expireAt &&
+                draft.files.every((file) => !file.name && !file.content);
+            if (empty) {
+                window.localStorage.removeItem(draftKey);
+                return;
+            }
+            const serialized = JSON.stringify(draft);
+            if (serialized.length > MAX_DRAFT_CHARS) return;
+            window.localStorage.setItem(draftKey, serialized);
+        } catch (error) {
+            console.warn("Could not save draft:", error);
+        }
+    };
+    scheduleDraftSave = () => {
+        window.clearTimeout(draftTimer);
+        if (draftDecisionPending) return;
+        draftTimer = window.setTimeout(saveDraft, 600);
+    };
+    flushActiveDraft = () => {
+        window.clearTimeout(draftTimer);
+        saveDraft();
+    };
+
+    // parseDraft validates the stored value defensively: localStorage can be
+    // edited by the user or another script, so every field is type-checked and
+    // bounded, and the content is only ever assigned through .value/textContent.
+    const parseDraft = (raw: string): StoredDraft | null => {
+        try {
+            const parsed: unknown = JSON.parse(raw);
+            if (!parsed || typeof parsed !== "object") return null;
+            const data = parsed as Record<string, unknown>;
+            const savedAt = typeof data.savedAt === "number" ? data.savedAt : 0;
+            if (!savedAt || Date.now() - savedAt > DRAFT_TTL_MS) return null;
+            const text = (value: unknown) => typeof value === "string" ? value : "";
+            const files = Array.isArray(data.files)
+                ? data.files
+                    .slice(0, 200)
+                    .filter((file): file is Record<string, unknown> =>
+                        !!file && typeof file === "object")
+                    .map((file) => ({
+                        name: text(file.name).slice(0, 255),
+                        content: text(file.content),
+                    }))
+                : [];
+            const visibility = text(data.visibility);
+            const expire = text(data.expire);
+            const expireAt = text(data.expireAt);
+            return {
+                savedAt,
+                title: text(data.title),
+                description: text(data.description),
+                topics: text(data.topics),
+                url: text(data.url),
+                visibility: DRAFT_VISIBILITIES.includes(visibility) ? visibility : "0",
+                expire: DRAFT_EXPIRIES.includes(expire) ? expire : "never",
+                expireAt: DRAFT_EXPIRE_AT.test(expireAt) ? expireAt : "",
+                files,
+            };
+        } catch {
+            return null;
+        }
+    };
+
+    const applyDraftOptions = (draft: StoredDraft): void => {
+        const visibilityInput = document.getElementById("gist-visibility") as HTMLInputElement | null;
+        if (visibilityInput) {
+            visibilityInput.value = draft.visibility;
+            const option = form?.querySelector<HTMLElement>(
+                `[data-gist-visibility-option][data-private="${draft.visibility}"]`,
+            );
+            const label = option?.dataset.label;
+            const button = document.getElementById("create-btn");
+            if (label && button) button.textContent = label;
+        }
+        const expireSelect = document.getElementById("expire") as HTMLSelectElement | null;
+        if (expireSelect) {
+            expireSelect.value = draft.expire;
+            const expireAt = document.getElementById("expire_at") as HTMLInputElement | null;
+            if (expireAt) {
+                expireAt.value = draft.expireAt;
+                expireAt.classList.toggle("hidden", draft.expire !== "custom");
+            }
+            // Programmatic .value does not fire change, so the enhanced select
+            // (og-select) and the expiry field listener would keep showing the
+            // previous option. Notify them after the fields are in place.
+            expireSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    };
+
+    const addTextEditor = (filename: string, content: string): void => {
+        const template = document.getElementById("editor-template");
+        if (!template?.firstElementChild) return;
+        const dom = template.firstElementChild.cloneNode(true) as HTMLElement;
+        const nameInput = dom.querySelector<HTMLInputElement>(".form-filename");
+        if (nameInput) nameInput.value = filename;
+        editorsjs.push(newEditor(dom, content));
+        editorsParentdom.append(dom);
+    };
+
+    const replaceTextEditors = (files: DraftFile[]): void => {
+        Array.from(editorsParentdom.querySelectorAll<HTMLElement>(":scope > .editor")).forEach((dom) => {
+            if (dom.hasAttribute("data-binary-original-name")) return;
+            const editor = editorByDom.get(dom);
+            if (editor) {
+                const index = editorsjs.indexOf(editor);
+                if (index !== -1) editorsjs.splice(index, 1);
+                const hIndex = editorHighlightCompartments.findIndex((entry) => entry.editor === editor);
+                if (hIndex !== -1) editorHighlightCompartments.splice(hIndex, 1);
+            }
+            dom.remove();
+        });
+        const list = files.length > 0 ? files : [{name: "", content: ""}];
+        list.forEach((file) => addTextEditor(file.name, file.content));
+    };
+
+    if (form && draftKey) {
+        form.addEventListener("input", scheduleDraftSave);
+        form.addEventListener("change", scheduleDraftSave);
+        form.addEventListener("focusout", () => {
+            window.clearTimeout(draftTimer);
+            saveDraft();
+        });
+
+        let raw: string | null = null;
+        try {
+            raw = window.localStorage.getItem(draftKey);
+        } catch {
+            raw = null;
+        }
+        const draft = raw ? parseDraft(raw) : null;
+        if (raw && !draft) {
+            try {
+                window.localStorage.removeItem(draftKey);
+            } catch {
+                // localStorage unavailable; nothing to clean up
+            }
+        } else if (draft && !sameDraftContent(draft, collectDraft())) {
+            draftDecisionPending = true;
+            const banner = document.createElement("div");
+            banner.className = "alert og-blue mb-4 flex flex-wrap items-center justify-between gap-3";
+            banner.setAttribute("role", "status");
+
+            const message = document.createElement("span");
+            message.textContent = form.dataset.draftMessage ?? "";
+            const actions = document.createElement("div");
+            actions.className = "flex items-center gap-2";
+
+            const restore = document.createElement("button");
+            restore.type = "button";
+            restore.className = "btn-sm-outline";
+            restore.textContent = form.dataset.draftRestore ?? "";
+            const discard = document.createElement("button");
+            discard.type = "button";
+            discard.className = "btn-sm-outline";
+            discard.textContent = form.dataset.draftDiscard ?? "";
+
+            actions.append(restore, discard);
+            banner.append(message, actions);
+            form.prepend(banner);
+
+            restore.addEventListener("click", () => {
+                writeField("title", draft.title);
+                writeField("description", draft.description);
+                writeField("topics", draft.topics);
+                writeField("url", draft.url);
+                applyDraftOptions(draft);
+                replaceTextEditors(draft.files);
+                banner.remove();
+                draftDecisionPending = false;
+                saveDraft();
+            });
+            discard.addEventListener("click", () => {
+                try {
+                    window.localStorage.removeItem(draftKey);
+                } catch {
+                    // localStorage unavailable; nothing to discard
+                }
+                banner.remove();
+                draftDecisionPending = false;
+            });
+        }
+    }
 
     // Update syntax highlight theme when dark/light mode changes
     new MutationObserver(() => {
@@ -318,6 +609,7 @@ function initEditorPage() {
         // creating the new codemirror editor and append it in the editor div
         editorsjs.push(newEditor(newEditorDom));
         editorsParentdom.append(newEditorDom);
+        scheduleDraftSave();
     };
 
     document.querySelector<HTMLFormElement>("form#create")!.onsubmit = () => {
@@ -370,6 +662,19 @@ function initEditorPage() {
             newNameInput.value = fileNameInput?.value || '';
             form.appendChild(newNameInput);
         });
+
+        // The gist is being submitted: drop the draft so it cannot be restored
+        // over the next form the user opens.
+        submitted = true;
+        window.clearTimeout(draftTimer);
+        flushActiveDraft = null;
+        if (draftKey) {
+            try {
+                window.localStorage.removeItem(draftKey);
+            } catch {
+                // localStorage unavailable; nothing to remove
+            }
+        }
 
         window.onbeforeunload = null;
     };

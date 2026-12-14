@@ -2,7 +2,11 @@
 <div class="space-y-5">
     {{ template "page_header" dict "Eyebrow" (.locale.Tr "gist.edit.editing") "Title" .gist.Title }}
 
-    <form id="create" hx-boost="false" class="space-y-4" method="post" action="{{ .c.ExternalUrl }}/{{ .gist.User.Username }}/{{ .gist.Identifier }}/edit">
+    <form id="create" hx-boost="false" class="space-y-4" method="post" action="{{ .c.ExternalUrl }}/{{ .gist.User.Username }}/{{ .gist.Identifier }}/edit"
+          data-draft-key="gist-edit-{{ if .userLogged }}{{ .userLogged.ID }}-{{ end }}{{ .gist.ID }}"
+          data-draft-message="{{ .locale.Tr "gist.new.draft-found" }}"
+          data-draft-restore="{{ .locale.Tr "gist.new.draft-restore" }}"
+          data-draft-discard="{{ .locale.Tr "gist.new.draft-discard" }}">
         {{ .csrfHtml }}
 
         <!-- File editors -->

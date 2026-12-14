@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -62,6 +63,7 @@ func AdminModerationRetry(ctx *context.Context) error {
 	for _, id := range ids {
 		moderation.Enqueue(id)
 	}
+	recordAudit(ctx, "moderation.retry", "", fmt.Sprintf("requeued=%d", len(ids)))
 	ctx.AddFlash(ctx.Tr("flash.admin.moderation-requeued", len(ids)), "success")
 	return ctx.RedirectTo("/admin/moderation")
 }
@@ -118,9 +120,11 @@ func AdminNotificationsCreate(ctx *context.Context) error {
 		return ctx.RedirectTo("/admin/notifications")
 	}
 
-	if _, err := db.CreateBroadcast(title, body, link); err != nil {
+	notification, err := db.CreateBroadcast(title, body, link)
+	if err != nil {
 		return ctx.ErrorRes(500, "Cannot create notification", err)
 	}
+	recordAudit(ctx, "notification.create", fmt.Sprintf("notification#%d", notification.ID), title)
 	ctx.AddFlash(ctx.Tr("flash.admin.notification-created"), "success")
 	return ctx.RedirectTo("/admin/notifications")
 }
@@ -131,6 +135,7 @@ func AdminNotificationsDelete(ctx *context.Context) error {
 	if err := db.DeleteNotification(uint(id)); err != nil {
 		return ctx.ErrorRes(500, "Cannot delete notification", err)
 	}
+	recordAudit(ctx, "notification.delete", fmt.Sprintf("notification#%d", id), "")
 	ctx.AddFlash(ctx.Tr("flash.admin.notification-deleted"), "success")
 	return ctx.RedirectTo("/admin/notifications")
 }

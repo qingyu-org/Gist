@@ -44,6 +44,9 @@ gist.new.wrap-mode: 换行模式
 gist.new.wrap-mode-no: 不自动换行
 gist.new.wrap-mode-soft: 软换行
 gist.new.add-file: 添加文件
+gist.new.draft-found: 在这台设备上发现了此 Gist 尚未提交的草稿。
+gist.new.draft-restore: 恢复草稿
+gist.new.draft-discard: 丢弃
 gist.new.create-public-button: 创建公开的 Gist
 gist.new.create-unlisted-button: 创建非列出的 Gist
 gist.new.create-private-button: 创建私密的 Gist
@@ -331,6 +334,20 @@ admin.notifications.publish: 发布
 admin.notifications.sent: 已发布的通知
 admin.notifications.empty: 还没有发布过通知。
 admin.notifications.delete_confirm: 确定对所有用户删除这条通知？
+admin.audit: 审计日志
+admin.audit.title: 审计日志
+admin.audit.subtitle: 管理后台执行的管理操作记录，最新的在前。
+admin.audit.history: 最近操作
+admin.audit.time: 时间
+admin.audit.actor: 管理员
+admin.audit.action: 操作
+admin.audit.target: 对象
+admin.audit.detail: 详情
+admin.audit.ip: IP
+admin.audit.empty: 暂未记录任何管理操作。
+admin.audit.system: 系统
+admin.audit.retention_days: 超过 %d 天的记录会被自动清理。
+admin.audit.retention_forever: 已关闭保留期清理，审计记录将永久保存。
 admin.invitations.create: '创建邀请'
 admin.actions.sync-previews: '同步所有 Gist 预览'
 admin.actions.reset-hooks: '重置所有存储库的 Git 服务 hooks'
@@ -355,6 +372,7 @@ flash.admin.notification-deleted: 通知已删除
 flash.admin.notification-empty: 标题和内容都不能为空
 flash.admin.notification-too-long: 标题或内容超出长度限制
 flash.admin.notification-bad-link: 链接必须以 /、http:// 或 https:// 开头
+flash.admin.prune-records: 保留期清理已开始
 flash.auth.username-exists: '用户名已存在'
 flash.auth.invalid-credentials: '无效的凭证'
 flash.auth.account-linked-oauth: '帐户已关联到 %s'
@@ -483,6 +501,7 @@ settings.category.upload: 上传
 settings.category.comments: 评论
 settings.category.search: 搜索
 settings.category.security: 安全
+settings.category.retention: 数据保留
 settings.category.moderation: 内容审核
 settings.category.git: Git
 settings.category.api: API
@@ -657,6 +676,18 @@ settings.security.cors_origins: 允许的来源
 settings.security.cors_origins_help: 每行一个来源，或使用 * 允许所有来源。
 settings.security.cors_credentials: 允许携带凭据
 settings.security.cors_credentials_help: 跨域请求携带 Cookie，需明确指定来源。
+settings.retention.notifications_days: 通知
+settings.retention.notifications_days_help: 删除超过该天数的通知及其已读记录。设为 0 表示永久保留。
+settings.retention.moderation_days: 内容审核记录
+settings.retention.moderation_days_help: 删除超过该天数的内容审核尝试记录。设为 0 表示永久保留。
+settings.retention.audit_days: 审计日志
+settings.retention.audit_days_help: 删除超过该天数的管理操作记录。设为 0 表示永久保留。
+settings.retention.invitations_days: 已过期邀请
+settings.retention.invitations_days_help: 删除过期超过该天数的邀请。设为 0 表示永久保留。
+settings.retention.activity_days: 贡献活跃度
+settings.retention.activity_days_help: 删除超过该天数的每日贡献计数。热力图展示 371 天，建议至少保留 372 天。设为 0 表示永久保留。
+settings.retention.sessions_days: 会话文件
+settings.retention.sessions_days_help: 删除超过该天数未更新的会话文件。登录 Cookie 有效期为 365 天，建议至少保留 366 天以免活跃会话被注销。设为 0 表示永久保留。
 settings.moderation.enabled: AI 内容审核
 settings.moderation.enabled_help: 公开 Gist 发布前自动审核。
 settings.moderation.endpoint: 接口地址
@@ -844,6 +875,7 @@ gist.moderation.rejected: 此 Gist 未通过公开审核，目前仅自己可见
 header.search-placeholder: 搜索
 header.code-search-placeholder: 搜索代码
 admin.actions.backfill-activity: 根据现有 Gist 重建贡献热力图
+admin.actions.prune-records: 清理超过保留期的历史记录
 flash.admin.backfill-activity: 贡献活跃度重建任务已开始
 
 heatmap.month.1: 1月

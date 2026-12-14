@@ -174,7 +174,7 @@ func Setup(dbUri string) error {
 		}
 	}
 
-	if err = db.AutoMigrate(&User{}, &Gist{}, &SSHKey{}, &AdminSetting{}, &Invitation{}, &WebAuthnCredential{}, &TOTP{}, &GistTopic{}, &GistLanguage{}, &GistInitQueue{}, &AccessToken{}, &ActionLock{}, &Activity{}, &ModerationReview{}, &Notification{}, &NotificationRead{}, &GistComment{}); err != nil {
+	if err = db.AutoMigrate(&User{}, &Gist{}, &SSHKey{}, &AdminSetting{}, &Invitation{}, &WebAuthnCredential{}, &TOTP{}, &GistTopic{}, &GistLanguage{}, &GistInitQueue{}, &AccessToken{}, &ActionLock{}, &Activity{}, &ModerationReview{}, &Notification{}, &NotificationRead{}, &GistComment{}, &AuditLog{}); err != nil {
 		return err
 	}
 
@@ -316,6 +316,6 @@ func TruncateDatabase() error {
 		"likes", "gists",
 		&User{}, &SSHKey{}, &AdminSetting{}, &Invitation{}, &WebAuthnCredential{}, &TOTP{},
 		&GistTopic{}, &GistLanguage{}, &GistInitQueue{}, &AccessToken{}, &ActionLock{},
-		&Activity{}, &ModerationReview{}, &NotificationRead{}, &Notification{}, &GistComment{},
+		&Activity{}, &ModerationReview{}, &NotificationRead{}, &Notification{}, &GistComment{}, &AuditLog{},
 	)
 }

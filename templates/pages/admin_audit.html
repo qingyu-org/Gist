@@ -1,0 +1,81 @@
+{{ define "content" }}
+<div class="space-y-6">
+    {{ template "admin_header" (dict "Locale" .locale "Title" (.locale.Tr "admin.audit.title") "Subtitle" (.locale.Tr "admin.audit.subtitle") "Count" .auditTotal) }}
+
+    <p class="text-muted-foreground text-xs">
+        {{ if gt .auditRetentionDays 0 }}
+        {{ .locale.Tr "admin.audit.retention_days" .auditRetentionDays }}
+        {{ else }}
+        {{ .locale.Tr "admin.audit.retention_forever" }}
+        {{ end }}
+    </p>
+
+    <section class="bg-card overflow-hidden rounded-xl border">
+        <div class="flex items-center justify-between gap-3 border-b px-5 py-3">
+            <h2 class="text-sm font-medium">{{ .locale.Tr "admin.audit.history" }}</h2>
+            <span class="text-muted-foreground text-xs tabular-nums">{{ .auditTotal }}</span>
+        </div>
+        {{ if .entries }}
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="text-muted-foreground bg-muted/40 text-left">
+                    <tr>
+                        <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap sm:px-5">{{ .locale.Tr "admin.audit.time" }}</th>
+                        <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap sm:px-5">{{ .locale.Tr "admin.audit.actor" }}</th>
+                        <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap sm:px-5">{{ .locale.Tr "admin.audit.action" }}</th>
+                        <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap sm:px-5">{{ .locale.Tr "admin.audit.target" }}</th>
+                        <th scope="col" class="hidden px-3 py-2.5 font-medium sm:px-5 lg:table-cell">{{ .locale.Tr "admin.audit.detail" }}</th>
+                        <th scope="col" class="hidden px-3 py-2.5 font-medium whitespace-nowrap sm:px-5 md:table-cell">{{ .locale.Tr "admin.audit.ip" }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y">
+                    {{ range $entry := .entries }}
+                    <tr class="hover:bg-muted/40 transition-colors">
+                        <td class="px-3 py-3 whitespace-nowrap text-muted-foreground tabular-nums sm:px-5">
+                            <time datetime="{{ $entry.CreatedAt }}">{{ $entry.CreatedAt | humanDate }}</time>
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap sm:px-5">
+                            {{ if $entry.ActorName }}
+                            <span class="font-medium">{{ $entry.ActorName }}</span>
+                            {{ else }}
+                            <span class="text-muted-foreground">{{ $.locale.Tr "admin.audit.system" }}</span>
+                            {{ end }}
+                        </td>
+                        <td class="px-3 py-3 sm:px-5">
+                            <code class="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">{{ $entry.Action }}</code>
+                        </td>
+                        <td class="px-3 py-3 sm:px-5">
+                            {{ if $entry.Target }}
+                            <span class="max-w-[18rem] truncate font-mono text-xs" title="{{ $entry.Target }}">{{ $entry.Target }}</span>
+                            {{ else }}
+                            <span class="text-muted-foreground">—</span>
+                            {{ end }}
+                        </td>
+                        <td class="hidden px-3 py-3 sm:px-5 lg:table-cell">
+                            {{ if $entry.Detail }}
+                            <p class="text-muted-foreground line-clamp-2 max-w-[26rem] break-words" title="{{ $entry.Detail }}">{{ $entry.Detail }}</p>
+                            {{ else }}
+                            <span class="text-muted-foreground">—</span>
+                            {{ end }}
+                        </td>
+                        <td class="hidden px-3 py-3 text-muted-foreground font-mono text-xs sm:px-5 md:table-cell">
+                            {{ if $entry.IP }}{{ $entry.IP }}{{ else }}—{{ end }}
+                        </td>
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+        {{ else }}
+        <div class="text-muted-foreground flex flex-col items-center gap-3 px-5 py-16 text-center">
+            <span class="bg-muted flex size-12 items-center justify-center rounded-full">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg>
+            </span>
+            <p class="text-sm">{{ .locale.Tr "admin.audit.empty" }}</p>
+        </div>
+        {{ end }}
+    </section>
+
+    {{ template "pagination" . }}
+</div>
+{{ end }}

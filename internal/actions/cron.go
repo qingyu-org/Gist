@@ -31,6 +31,9 @@ func StartCron() (stop func()) {
 	// restarted more often than that would never delete its expired gists:
 	// also delete them right away.
 	c.Schedule(&atStartup{}, cron.FuncJob(func() { RunOnce(DeleteExpiredGists) }))
+	// Retention cleanup works the same way: an instance that restarts daily
+	// would otherwise keep postponing the 24-hour job forever.
+	c.Schedule(&atStartup{}, cron.FuncJob(func() { RunOnce(PruneRecords) }))
 
 	c.Start()
 

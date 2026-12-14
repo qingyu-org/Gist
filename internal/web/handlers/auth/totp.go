@@ -159,8 +159,17 @@ func AssertTotp(ctx *context.Context) error {
 	redirectUrl := "/"
 
 	var validCode, validRecoveryCode bool
-	if validCode, err = userTotp.ValidateCode(dto.Code); err != nil {
+	codeStep, ok, err := userTotp.ValidateCodeStep(dto.Code)
+	if err != nil {
 		return ctx.ErrorRes(500, "Cannot validate TOTP code", err)
+	}
+	if ok {
+		// The step is consumed atomically, so two concurrent requests with the
+		// same passcode cannot both succeed and a captured code cannot be
+		// replayed within its validity window.
+		if validCode, err = userTotp.ConsumeStep(codeStep); err != nil {
+			return ctx.ErrorRes(500, "Cannot validate TOTP code", err)
+		}
 	}
 	if !validCode {
 		validRecoveryCode, err = userTotp.ValidateRecoveryCode(dto.Code)

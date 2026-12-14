@@ -13,6 +13,7 @@ import (
 	"github.com/qingyu-org/Gist/internal/db"
 	"github.com/qingyu-org/Gist/internal/index"
 	"github.com/qingyu-org/Gist/internal/web/context"
+	"github.com/qingyu-org/Gist/internal/web/handlers"
 	"github.com/qingyu-org/Gist/internal/web/handlers/admin"
 	"github.com/qingyu-org/Gist/internal/web/handlers/api"
 	apiv1 "github.com/qingyu-org/Gist/internal/web/handlers/api/v1"
@@ -40,6 +41,7 @@ func (s *Server) registerRoutes() {
 		// uptime monitors and load balancers probing the endpoint (e.g. `curl -I`).
 		r.HEAD("/healthcheck", health.Healthcheck)
 		r.GET("/healthcheck", health.Healthcheck)
+		r.GET("/custom.js", handlers.CustomJS)
 
 		r.GET("/register", auth.Register)
 		r.POST("/register", auth.ProcessRegister)
@@ -115,6 +117,8 @@ func (s *Server) registerRoutes() {
 			sB.POST("/delete-expired-gists", admin.AdminDeleteExpiredGists)
 			sB.POST("/sync-ssh-keys", admin.AdminSyncSSHKeys)
 			sB.POST("/backfill-activity", admin.AdminBackfillActivity)
+			sB.POST("/prune-records", admin.AdminPruneRecords)
+			sB.GET("/audit", admin.AdminAudit)
 			sB.GET("/settings", admin.AdminConfig)
 			sB.POST("/settings", admin.AdminUpdateConfig)
 			sB.PUT("/settings", admin.AdminSetConfig)

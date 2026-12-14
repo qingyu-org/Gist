@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -143,6 +144,10 @@ func dataInit(next Handler) Handler {
 		// set before loadSettings can fail: the error page renders the same
 		// layout, which reads .c, so without it the error page itself fails
 		ctx.SetData("c", config.C)
+		// Install the hardening headers before anything can fail, so even an
+		// error response carries the policy; they are refreshed below once the
+		// runtime settings (which may change the external URL) are loaded.
+		setSecurityHeaders(ctx)
 
 		if err := loadSettings(ctx); err != nil {
 			return ctx.ErrorRes(500, "Cannot load settings", err)
@@ -172,8 +177,52 @@ func dataInit(next Handler) Handler {
 		ctx.SetData("baseHttpUrl", baseHttpUrl)
 		ctx.SetData("canonicalUrl", baseHttpUrl+ctx.Request().URL.Path)
 
+		// Headers are set after loadSettings so a runtime change to the external
+		// URL (and with it the HTTPS/HSTS decision) applies on the next request.
+		setSecurityHeaders(ctx)
+
 		return next(ctx)
 	}
+}
+
+// setSecurityHeaders adds the response hardening headers that apply to every
+// response. Handlers that serve untrusted file content (raw/download) still
+// override Content-Security-Policy with a stricter sandboxed policy.
+//
+// The CSP is per-request because inline scripts carry a nonce. Scripts are
+// restricted to same-origin files plus nonce-tagged inline blocks; there is no
+// 'unsafe-eval' — the frontend uses plain DOM listeners instead of eval-based
+// template libraries so a strict policy holds on every page.
+func setSecurityHeaders(ctx *context.Context) {
+	header := ctx.Response().Header()
+
+	if os.Getenv("QYG_DEV") != "1" {
+		nonce, _ := ctx.GetData("cspNonce").(string)
+		header.Set("Content-Security-Policy",
+			"default-src 'self'; "+
+				"script-src 'self' 'nonce-"+nonce+"'; "+
+				"style-src 'self' 'unsafe-inline'; "+
+				// https: (not just 'self') so remote avatars — Gravatar, GitHub/GitLab/
+				// Gitea/OIDC OAuth avatars — and images embedded in rendered gist
+				// markdown are allowed.
+				"img-src 'self' data: https:; "+
+				"font-src 'self' data:; "+
+				"connect-src 'self'; "+
+				// 'self' (not 'none') so same-origin PDF previews keep working via
+				// the <embed> element PDFObject inserts.
+				"object-src 'self'; "+
+				"base-uri 'self'; "+
+				"frame-ancestors 'self'")
+	}
+
+	// HSTS is only meaningful (and only safe) when the instance is actually
+	// served over HTTPS; sending it over plain HTTP would lock out a site that
+	// has not set up TLS yet.
+	if strings.HasPrefix(strings.ToLower(config.C.ExternalUrl), "https://") {
+		header.Set("Strict-Transport-Security", "max-age=31536000")
+	}
+	header.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	header.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
 }
 
 func writePermission(next Handler) Handler {
@@ -482,7 +531,7 @@ func loadSettings(ctx *context.Context) error {
 	ctx.SetData("SiteName", settings.SiteName())
 	ctx.SetData("SiteDescription", settings.SiteDescription())
 	ctx.SetData("CustomCSS", template.CSS(settings.CustomCSS()))
-	ctx.SetData("CustomJS", template.JS(settings.CustomJS()))
+	ctx.SetData("CustomJS", settings.CustomJS() != "")
 	ctx.SetData("SiteRepositoryURL", settings.SiteRepositoryURL())
 	ctx.SetData("SiteHomepageURL", settings.SiteHomepageURL())
 	ctx.SetData("SiteContactEmail", settings.SiteContactEmail())

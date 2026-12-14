@@ -51,7 +51,7 @@
                                 {{ $.csrfHtml }}
                                 <button type="submit" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive inline-flex size-8 items-center justify-center rounded-md transition-colors"
                                         title="{{ $.locale.Tr "admin.delete" }}"
-                                        _="on click if not window.confirm('{{ $.locale.Tr "admin.gists.delete_confirm" }}') halt the event">
+                                        data-confirm="{{ $.locale.Tr "admin.gists.delete_confirm" }}">
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
                                     <span class="sr-only">{{ $.locale.Tr "admin.delete" }}</span>
                                 </button>

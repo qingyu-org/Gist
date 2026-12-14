@@ -26,6 +26,9 @@ func TestAdminPages(t *testing.T) {
 		"/admin/invitations",
 		"/admin/settings",
 		"/admin/actions",
+		"/admin/moderation",
+		"/admin/notifications",
+		"/admin/audit",
 	}
 
 	s.Register(t, "thomas")

@@ -45,6 +45,8 @@ func applyAllMigrations(dbType databaseType) error {
 		{6, nil, v6_gistCommentParents},
 		{7, nil, v7_avatarHashes},
 		{8, nil, v8_backfillActivity},
+		{9, nil, v9_backfillTOTPStep},
+		{10, nil, v10_backfillRecoveryCodesVersion},
 	}
 
 	for _, m := range migrations {
@@ -289,4 +291,22 @@ func v8_backfillActivity(tx *gorm.DB) error {
 	}
 	log.Info().Msgf("Recorded the activity of %d upgraded gist day(s)", len(missing))
 	return nil
+}
+
+// v9_backfillTOTPStep gives TOTP rows created before replay protection a usable
+// last_used_step. AutoMigrate adds the column as NULL on existing databases;
+// without this backfill the conditional UPDATE that consumes a passcode step
+// would never match those rows and existing accounts could not sign in. The
+// UPDATE itself also handles NULL defensively, so rows written in the window
+// between column creation and this migration cannot be locked out either.
+func v9_backfillTOTPStep(tx *gorm.DB) error {
+	return tx.Model(&TOTP{}).Where("last_used_step IS NULL").UpdateColumn("last_used_step", 0).Error
+}
+
+// v10_backfillRecoveryCodesVersion gives TOTP rows created before the atomic
+// recovery-code compare-and-swap a version of 0. AutoMigrate adds the column
+// as NULL on existing databases; the compare-and-swap also uses COALESCE so a
+// row still carrying NULL behaves as version 0.
+func v10_backfillRecoveryCodesVersion(tx *gorm.DB) error {
+	return tx.Model(&TOTP{}).Where("recovery_codes_version IS NULL").UpdateColumn("recovery_codes_version", 0).Error
 }

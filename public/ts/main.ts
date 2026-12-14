@@ -6,8 +6,8 @@ import '../img/favicon-512.png';
 import '../img/qingyugist.svg';
 
 import 'htmx.org';
-import 'hyperscript.org';
 import './code-copy';
+import './ui-actions';
 import 'basecoat-css/basecoat';
 import 'basecoat-css/dropdown-menu';
 import { initGistFilters } from './gist-filter';
@@ -18,6 +18,8 @@ import { initOgSelects } from './og-select';
 import { initPdf } from './pdf';
 import { initSiteLinks } from './site-links';
 import { initToasts } from './toasts';
+import { initAdminConfig } from './admin-config';
+import { initSettingsStyle } from './settings-style';
 
 let ipynbModule: Promise<typeof import('./ipynb')> | undefined;
 
@@ -49,6 +51,8 @@ const init = () => {
     safely(initOgSelects);
     safely(initSiteLinks);
     safely(initToasts);
+    safely(initAdminConfig);
+    safely(initSettingsStyle);
     safely(syncSidebarToggle);
     safely(syncBackToTop);
 };

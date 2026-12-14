@@ -79,7 +79,7 @@
                 {{ .csrfHtml }}
                 <input type="hidden" name="_method" value="DELETE" />
                 <button type="submit" class="btn-sm bg-destructive text-white hover:bg-destructive/90"
-                        _="on click if not window.confirm('{{ .locale.Tr "settings.delete-account-confirm" }}') halt the event">
+                        data-confirm="{{ .locale.Tr "settings.delete-account-confirm" }}">
                     {{ .locale.Tr "settings.delete-account" }}
                 </button>
             </form>

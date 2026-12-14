@@ -2,7 +2,11 @@
 <div class="space-y-5">
     {{ template "page_header" dict "Eyebrow" (.locale.Tr "sidebar.gists") "Title" (.locale.Tr "gist.new.new_gist") "Subtitle" (.locale.Tr "gist.new.subtitle") }}
 
-    <form id="create" hx-boost="false" method="post" action="{{ .c.ExternalUrl }}/">
+    <form id="create" hx-boost="false" method="post" action="{{ .c.ExternalUrl }}/"
+          data-draft-key="gist-new{{ if .userLogged }}-{{ .userLogged.ID }}{{ end }}"
+          data-draft-message="{{ .locale.Tr "gist.new.draft-found" }}"
+          data-draft-restore="{{ .locale.Tr "gist.new.draft-restore" }}"
+          data-draft-discard="{{ .locale.Tr "gist.new.draft-discard" }}">
         {{ .csrfHtml }}
 
         <!-- Two columns: file editors on the left, settings panel on the right. -->
@@ -68,8 +72,7 @@
                             <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
                             {{ .locale.Tr "gist.new.expire" }}
                         </label>
-                        <select name="expire" id="expire" class="input h-9 w-full"
-                                _="on change if my value is 'custom' remove .hidden from #expire_at else add .hidden to #expire_at end">
+                        <select name="expire" id="expire" class="input h-9 w-full">
                             <option value="never" {{ if or (not .dto.Expire) (eq (toStr .dto.Expire) "never") }}selected{{ end }}>{{ .locale.Tr "gist.new.expire-never" }}</option>
                             <option value="1hour" {{ if eq (toStr .dto.Expire) "1hour" }}selected{{ end }}>{{ .locale.Tr "gist.new.expire-1hour" }}</option>
                             <option value="12hours" {{ if eq (toStr .dto.Expire) "12hours" }}selected{{ end }}>{{ .locale.Tr "gist.new.expire-12hours" }}</option>
@@ -93,11 +96,11 @@
                         <div id="vis-menu" data-popover aria-hidden="true" data-side="bottom" data-align="end">
                             <div role="menu" aria-labelledby="vis-trigger">
                                 <button type="button" role="menuitem" data-private="0" data-label="{{ .locale.Tr "gist.new.create-public-button" }}"
-                                        _="on click set #gist-visibility's value to my @data-private then set #create-btn's innerText to my @data-label">{{ .locale.Tr "gist.public" }}</button>
+                                        data-gist-visibility-option>{{ .locale.Tr "gist.public" }}</button>
                                 <button type="button" role="menuitem" data-private="1" data-label="{{ .locale.Tr "gist.new.create-unlisted-button" }}"
-                                        _="on click set #gist-visibility's value to my @data-private then set #create-btn's innerText to my @data-label">{{ .locale.Tr "gist.unlisted" }}</button>
+                                        data-gist-visibility-option>{{ .locale.Tr "gist.unlisted" }}</button>
                                 <button type="button" role="menuitem" data-private="2" data-label="{{ .locale.Tr "gist.new.create-private-button" }}"
-                                        _="on click set #gist-visibility's value to my @data-private then set #create-btn's innerText to my @data-label">{{ .locale.Tr "gist.private" }}</button>
+                                        data-gist-visibility-option>{{ .locale.Tr "gist.private" }}</button>
                             </div>
                         </div>
                     </div>

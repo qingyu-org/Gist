@@ -53,7 +53,7 @@ func TestMigrationVersionSaveFailureIsRetried(t *testing.T) {
 	require.Equal(t, 1, global[0].Count)
 
 	require.NoError(t, db.First(&version).Error)
-	require.Equal(t, uint(8), version.Version)
+	require.Equal(t, uint(10), version.Version)
 
 	// A further start must not scan or accumulate again.
 	before, err := GetActivityTotals(0)

@@ -68,11 +68,7 @@
                             <div class="flex gap-1">
                                 <input readonly value="{{ .embedScript }}" aria-label="{{ .locale.Tr "gist.header.embed" }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
                                 <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="{{ $.locale.Tr "gist.copy" }}"
-                                        _="on click
-                                             call navigator.clipboard.writeText(the previous <input/>'s value)
-                                             set @data-copied to 'true'
-                                             wait 1.2s
-                                             remove @data-copied from me">
+                                        data-copy-sibling="input">
                                     <svg class="icon-copy size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                                     <svg class="icon-check size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                 </button>
@@ -84,11 +80,7 @@
                             <div class="flex gap-1">
                                 <input readonly value="{{ .httpCloneUrl }}" aria-label="{{ .locale.Tr "gist.header.clone-http" .httpProtocol }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
                                 <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="{{ $.locale.Tr "gist.copy" }}"
-                                        _="on click
-                                             call navigator.clipboard.writeText(the previous <input/>'s value)
-                                             set @data-copied to 'true'
-                                             wait 1.2s
-                                             remove @data-copied from me">
+                                        data-copy-sibling="input">
                                     <svg class="icon-copy size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                                     <svg class="icon-check size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                 </button>
@@ -101,11 +93,7 @@
                             <div class="flex gap-1">
                                 <input readonly value="{{ .sshCloneUrl }}" aria-label="{{ .locale.Tr "gist.header.clone-ssh" }}" class="border-input bg-background h-8 w-full rounded-md border px-2 font-mono text-xs" />
                                 <button type="button" class="btn-sm-outline copy-btn shrink-0" aria-label="{{ $.locale.Tr "gist.copy" }}"
-                                        _="on click
-                                             call navigator.clipboard.writeText(the previous <input/>'s value)
-                                             set @data-copied to 'true'
-                                             wait 1.2s
-                                             remove @data-copied from me">
+                                        data-copy-sibling="input">
                                     <svg class="icon-copy size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                                     <svg class="icon-check size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                 </button>
@@ -145,7 +133,7 @@
                         <form method="post" action="{{ .c.ExternalUrl }}/{{ .gist.User.Username }}/{{ .gist.Identifier }}/delete">
                             {{ .csrfHtml }}
                             <button type="submit" role="menuitem" class="text-destructive flex w-full items-center gap-2"
-                                    _="on click if not window.confirm('{{ .locale.Tr "gist.delete.confirm" }}') halt the event">
+                                    data-confirm="{{ .locale.Tr "gist.delete.confirm" }}">
                                 <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                 {{ .locale.Tr "gist.header.delete" }}
                             </button>

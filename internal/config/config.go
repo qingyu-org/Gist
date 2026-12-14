@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/qingyu-org/Gist/internal/logrotate"
 	"github.com/qingyu-org/Gist/internal/session"
 
 	"github.com/rs/zerolog"
@@ -42,11 +43,16 @@ const (
 type config struct {
 	SecretKey string `env:"QYG_SECRET_KEY"`
 
-	LogLevel       string `env:"QYG_LOG_LEVEL"`
-	LogOutput      string `env:"QYG_LOG_OUTPUT"`
-	LogPath        string `env:"QYG_LOG_PATH"`
-	ExternalUrl    string `env:"QYG_EXTERNAL_URL"`
-	QingyuGistHome string `env:"QYG_HOME"`
+	LogLevel  string `env:"QYG_LOG_LEVEL"`
+	LogOutput string `env:"QYG_LOG_OUTPUT"`
+	LogPath   string `env:"QYG_LOG_PATH"`
+	// LogMaxSizeMB rotates the log file once it reaches this size; 0 disables
+	// size-based rotation. LogRetentionDays removes rotated files older than
+	// this; 0 keeps them forever.
+	LogMaxSizeMB     int    `env:"QYG_LOG_MAX_SIZE_MB"`
+	LogRetentionDays int    `env:"QYG_LOG_RETENTION_DAYS"`
+	ExternalUrl      string `env:"QYG_EXTERNAL_URL"`
+	QingyuGistHome   string `env:"QYG_HOME"`
 
 	DBUri      string `env:"QYG_DB_URI"`
 	DBFilename string `env:"QYG_DB_FILENAME"` // deprecated
@@ -217,6 +223,8 @@ func configWithDefaults() (*config, error) {
 
 	c.LogLevel = "warn"
 	c.LogOutput = "stdout,file"
+	c.LogMaxSizeMB = 100
+	c.LogRetentionDays = 90
 	c.QingyuGistHome = ""
 	c.DBUri = "qingyugist.db"
 	c.Index = "bleve"
@@ -380,12 +388,16 @@ func InitLog() {
 			logWriters = append(logWriters, consoleWriter)
 			defer func() { log.Debug().Msg("Logging to stdout") }()
 		case "file":
-			file, err := os.OpenFile(filepath.Join(C.LogPath, "qingyugist.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+			writer, err := logrotate.New(
+				filepath.Join(C.LogPath, "qingyugist.log"),
+				int64(C.LogMaxSizeMB)<<20,
+				time.Duration(C.LogRetentionDays)*24*time.Hour,
+			)
 			if err != nil {
 				panic(err)
 			}
-			logWriters = append(logWriters, file)
-			defer func() { log.Debug().Msg("Logging to file: " + file.Name()) }()
+			logWriters = append(logWriters, writer)
+			defer func() { log.Debug().Msg("Logging to file: " + writer.Path()) }()
 		}
 	}
 	if len(logWriters) == 0 {
@@ -471,6 +483,13 @@ func loadConfigFromEnv(c *config, out io.Writer) error {
 				return err
 			}
 			v.Field(i).SetBool(boolVal)
+			envVars = append(envVars, tag)
+		case reflect.Int:
+			intVal, err := strconv.Atoi(envValue)
+			if err != nil {
+				return fmt.Errorf("%s: %w", tag, err)
+			}
+			v.Field(i).SetInt(int64(intVal))
 			envVars = append(envVars, tag)
 		case reflect.Slice:
 			if v.Type().Field(i).Type.Elem().Kind() == reflect.Struct {
@@ -564,6 +583,13 @@ func checks(c *config) error {
 	if c.LDAPUrl != "" && c.LDAPBindDn != "" && c.LDAPBindCredentials == "" {
 		return fmt.Errorf("ldap.bind-dn is set but ldap.bind-credentials is empty; " +
 			"set the password, or leave ldap.bind-dn empty to query the LDAP server anonymously")
+	}
+
+	if c.LogMaxSizeMB < 0 {
+		return fmt.Errorf("log-max-size-mb must be 0 or a positive number of megabytes")
+	}
+	if c.LogRetentionDays < 0 {
+		return fmt.Errorf("log-retention-days must be 0 or a positive number of days")
 	}
 
 	return nil

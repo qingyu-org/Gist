@@ -28,6 +28,7 @@ const (
 	DeleteExpiredGists
 	SyncSSHKeys
 	BackfillActivity
+	PruneRecords
 
 	numActions // keep last — sizes the `running` array
 )
@@ -56,6 +57,7 @@ var registry = map[int]action{
 	DeleteExpiredGists: {run: deleteExpiredGists, spec: "@every 12h"},
 	SyncSSHKeys:        {run: syncSSHKeys, spec: "@every 72h"},
 	BackfillActivity:   {run: backfillActivity},
+	PruneRecords:       {run: pruneRecords, spec: "@every 24h"},
 }
 
 func IsRunning(actionType int) bool {

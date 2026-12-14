@@ -34,6 +34,8 @@
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></svg>
                             {{ else if eq .Icon "key" }}
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
+                            {{ else if eq .Icon "archive" }}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
                             {{ else }}
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="size-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                             {{ end }}
@@ -67,7 +69,7 @@
                         <form method="POST" action="{{ $.c.ExternalUrl }}/admin/{{ .Path }}">
                             {{ $.csrfHtml }}
                             <button type="submit" {{ if .Running }}disabled{{ end }}
-                                    {{ if .Confirm }}_="on click if not window.confirm('{{ $.locale.Tr "admin.actions.confirm" }}') halt the event"{{ end }}
+                                    {{ if .Confirm }}data-confirm="{{ $.locale.Tr "admin.actions.confirm" }}"{{ end }}
                                     class="btn-sm-outline disabled:pointer-events-none disabled:opacity-50">
                                 {{ $.locale.Tr "admin.actions.run" }}
                             </button>

@@ -429,3 +429,47 @@ func TestGenerateSecret(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateStep(t *testing.T) {
+	secret, _, _, err := GenerateQRCode("thomas", "example.test", nil)
+	if err != nil {
+		t.Fatalf("GenerateQRCode: %v", err)
+	}
+
+	now := time.Date(2026, 6, 1, 12, 0, 10, 0, time.UTC)
+	step := now.Unix() / totpPeriod
+
+	for _, offset := range []int64{-1, 0, 1} {
+		code, err := totp.GenerateCode(secret, time.Unix((step+offset)*totpPeriod, 0))
+		if err != nil {
+			t.Fatalf("GenerateCode: %v", err)
+		}
+		got, ok := ValidateStep(code, secret, now)
+		if !ok || got != step+offset {
+			t.Errorf("offset %d: got (%d, %v), want (%d, true)", offset, got, ok, step+offset)
+		}
+	}
+
+	// Codes two steps away are outside the accepted skew window.
+	code, err := totp.GenerateCode(secret, time.Unix((step+2)*totpPeriod, 0))
+	if err != nil {
+		t.Fatalf("GenerateCode: %v", err)
+	}
+	if _, ok := ValidateStep(code, secret, now); ok {
+		t.Error("code two steps ahead must be rejected")
+	}
+
+	// Surrounding whitespace is tolerated; malformed input is rejected.
+	code, err = totp.GenerateCode(secret, time.Unix(step*totpPeriod, 0))
+	if err != nil {
+		t.Fatalf("GenerateCode: %v", err)
+	}
+	if got, ok := ValidateStep(" "+code+" ", secret, now); !ok || got != step {
+		t.Errorf("code with whitespace: got (%d, %v), want (%d, true)", got, ok, step)
+	}
+	for _, bad := range []string{"", "12345", "1234567", "abcdef", "000000"} {
+		if _, ok := ValidateStep(bad, secret, now); ok {
+			t.Errorf("malformed or wrong code %q must be rejected", bad)
+		}
+	}
+}

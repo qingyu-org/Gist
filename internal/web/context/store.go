@@ -12,7 +12,13 @@ import (
 	"github.com/qingyu-org/Gist/internal/session"
 )
 
-var gothicStoreOnce sync.Once
+// gothic.Store is process-global, while each test (or a relocated home) uses a
+// different session directory. Track which path the global store belongs to so
+// a new home gets a matching store instead of keeping the first one forever.
+var (
+	gothicStoreMu   sync.Mutex
+	gothicStorePath string
+)
 
 type Store struct {
 	sessionsPath string
@@ -30,9 +36,12 @@ func NewStore(sessionsPath string) *Store {
 	s.UserStore = sessions.NewFilesystemStore(s.sessionsPath, config.SecretKey, encryptKey)
 	s.UserStore.MaxLength(10 * 1024)
 	hardenCookie(s.UserStore.Options)
-	gothicStoreOnce.Do(func() {
+	gothicStoreMu.Lock()
+	if gothicStorePath != sessionsPath {
 		gothic.Store = s.UserStore
-	})
+		gothicStorePath = sessionsPath
+	}
+	gothicStoreMu.Unlock()
 
 	return s
 }

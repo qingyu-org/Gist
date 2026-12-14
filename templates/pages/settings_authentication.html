@@ -56,7 +56,7 @@
                            class="input h-9 w-36" />
                     <button type="submit" name="action" value="regenerate" class="btn-sm-outline">{{ .locale.Tr "auth.totp.regenerate-recovery-codes" }}</button>
                     <button type="submit" name="action" value="disable" class="btn-sm bg-destructive text-white hover:bg-destructive/90"
-                            _="on click if not window.confirm('{{ $.locale.Tr "auth.totp.disable-confirm" }}') halt the event">{{ .locale.Tr "auth.totp.disable" }}</button>
+                            data-confirm="{{ $.locale.Tr "auth.totp.disable-confirm" }}">{{ .locale.Tr "auth.totp.disable" }}</button>
                 </form>
                 {{ else }}
                 <a hx-boost="false" href="{{ .c.ExternalUrl }}/settings/totp/generate" class="btn-sm">{{ .locale.Tr "auth.totp.use" }}</a>
@@ -103,7 +103,7 @@
                     {{ $.csrfHtml }}
                     <input type="hidden" name="_method" value="DELETE" />
                     <button type="submit" class="btn-sm bg-destructive text-white hover:bg-destructive/90"
-                            _="on click if not window.confirm('{{ $.locale.Tr "auth.mfa.delete-passkey-confirm" }}') halt the event">{{ $.locale.Tr "auth.mfa.delete-passkey" }}</button>
+                            data-confirm="{{ $.locale.Tr "auth.mfa.delete-passkey-confirm" }}">{{ $.locale.Tr "auth.mfa.delete-passkey" }}</button>
                 </form>
             </li>
             {{ end }}
@@ -129,7 +129,7 @@
                 <form method="post" action="{{ .c.ExternalUrl }}/oauth/github/unlink" hx-boost="false" class="ml-auto">
                     {{ .csrfHtml }}
                     <button type="submit" class="btn-sm-outline{{ if $.unlinkLocked }} pointer-events-none opacity-50{{ end }}"
-                            _="on click if not window.confirm('{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GithubName }}') halt the event">{{ .locale.Tr "settings.unlink-github-account" }}</button>
+                            data-confirm="{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GithubName }}">{{ .locale.Tr "settings.unlink-github-account" }}</button>
                 </form>
                 {{ else }}
                 <a hx-boost="false" href="{{ .c.ExternalUrl }}/oauth/github" class="btn-sm-outline ml-auto">{{ .locale.Tr "settings.link-github-account" }}</a>
@@ -144,7 +144,7 @@
                 <form method="post" action="{{ .c.ExternalUrl }}/oauth/google/unlink" hx-boost="false" class="ml-auto">
                     {{ .csrfHtml }}
                     <button type="submit" class="btn-sm-outline{{ if $.unlinkLocked }} pointer-events-none opacity-50{{ end }}"
-                            _="on click if not window.confirm('{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GoogleName }}') halt the event">{{ .locale.Tr "settings.unlink-google-account" }}</button>
+                            data-confirm="{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GoogleName }}">{{ .locale.Tr "settings.unlink-google-account" }}</button>
                 </form>
                 {{ else }}
                 <a hx-boost="false" href="{{ .c.ExternalUrl }}/oauth/google" class="btn-sm-outline ml-auto">{{ .locale.Tr "settings.link-google-account" }}</a>
@@ -159,7 +159,7 @@
                 <form method="post" action="{{ .c.ExternalUrl }}/oauth/gitlab/unlink" hx-boost="false" class="ml-auto">
                     {{ .csrfHtml }}
                     <button type="submit" class="btn-sm-outline{{ if $.unlinkLocked }} pointer-events-none opacity-50{{ end }}"
-                            _="on click if not window.confirm('{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GitlabName }}') halt the event">{{ .locale.Tr "settings.unlink-gitlab-account" }}</button>
+                            data-confirm="{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GitlabName }}">{{ .locale.Tr "settings.unlink-gitlab-account" }}</button>
                 </form>
                 {{ else }}
                 <a hx-boost="false" href="{{ .c.ExternalUrl }}/oauth/gitlab" class="btn-sm-outline ml-auto">{{ .locale.Tr "settings.link-gitlab-account" }}</a>
@@ -174,7 +174,7 @@
                 <form method="post" action="{{ .c.ExternalUrl }}/oauth/gitea/unlink" hx-boost="false" class="ml-auto">
                     {{ .csrfHtml }}
                     <button type="submit" class="btn-sm-outline{{ if $.unlinkLocked }} pointer-events-none opacity-50{{ end }}"
-                            _="on click if not window.confirm('{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GiteaName }}') halt the event">{{ .locale.Tr "settings.unlink-gitea-account" }}</button>
+                            data-confirm="{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.GiteaName }}">{{ .locale.Tr "settings.unlink-gitea-account" }}</button>
                 </form>
                 {{ else }}
                 <a hx-boost="false" href="{{ .c.ExternalUrl }}/oauth/gitea" class="btn-sm-outline ml-auto">{{ .locale.Tr "settings.link-gitea-account" }}</a>
@@ -190,7 +190,7 @@
                 <form method="post" action="{{ .c.ExternalUrl }}/oauth/openid-connect/unlink" hx-boost="false" class="ml-auto">
                     {{ .csrfHtml }}
                     <button type="submit" class="btn-sm-outline{{ if $.unlinkLocked }} pointer-events-none opacity-50{{ end }}"
-                            _="on click if not window.confirm('{{ $.locale.Tr "settings.unlink-oauth-confirm" $oidcName }}') halt the event">{{ .locale.Tr "settings.unlink-oidc-account" }}</button>
+                            data-confirm="{{ $.locale.Tr "settings.unlink-oauth-confirm" $oidcName }}">{{ .locale.Tr "settings.unlink-oidc-account" }}</button>
                 </form>
                 {{ else }}
                 <a hx-boost="false" href="{{ .c.ExternalUrl }}/oauth/openid-connect" class="btn-sm-outline ml-auto">{{ .locale.Tr "settings.link-oidc-account" }}</a>
@@ -205,7 +205,7 @@
                 <form method="post" action="{{ .c.ExternalUrl }}/oauth/oauth2/unlink" hx-boost="false" class="ml-auto">
                     {{ .csrfHtml }}
                     <button type="submit" class="btn-sm-outline{{ if $.unlinkLocked }} pointer-events-none opacity-50{{ end }}"
-                            _="on click if not window.confirm('{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.OAuth2Name }}') halt the event">{{ .locale.Tr "settings.unlink-oauth2-account" }}</button>
+                            data-confirm="{{ $.locale.Tr "settings.unlink-oauth-confirm" .c.OAuth2Name }}">{{ .locale.Tr "settings.unlink-oauth2-account" }}</button>
                 </form>
                 {{ else }}
                 <a hx-boost="false" href="{{ .c.ExternalUrl }}/oauth/oauth2" class="btn-sm-outline ml-auto">{{ .locale.Tr "settings.link-oauth2-account" }}</a>

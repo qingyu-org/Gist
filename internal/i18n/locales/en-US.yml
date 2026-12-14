@@ -57,6 +57,9 @@ gist.new.wrap-mode: Wrap mode
 gist.new.wrap-mode-no: No wrap
 gist.new.wrap-mode-soft: Soft wrap
 gist.new.add-file: Add file
+gist.new.draft-found: An unsaved draft of this gist was found on this device.
+gist.new.draft-restore: Restore draft
+gist.new.draft-discard: Discard
 gist.new.create-public-button: Create public gist
 gist.new.create-unlisted-button: Create unlisted gist
 gist.new.create-private-button: Create private gist
@@ -445,6 +448,20 @@ admin.notifications.publish: Publish
 admin.notifications.sent: Published notices
 admin.notifications.empty: Nothing has been published yet.
 admin.notifications.delete_confirm: Delete this notice for every user?
+admin.audit: Audit log
+admin.audit.title: Audit log
+admin.audit.subtitle: Administrative actions performed through the admin panel, newest first.
+admin.audit.history: Recent activity
+admin.audit.time: Time
+admin.audit.actor: Administrator
+admin.audit.action: Action
+admin.audit.target: Target
+admin.audit.detail: Details
+admin.audit.ip: IP
+admin.audit.empty: No administrative action has been recorded yet.
+admin.audit.system: System
+admin.audit.retention_days: Entries older than %d days are removed automatically.
+admin.audit.retention_forever: Retention is disabled; audit entries are kept forever.
 admin.invitations.create: Create invitation
 admin.versions: Versions
 admin.ssh_keys: SSH keys
@@ -512,6 +529,7 @@ flash.admin.notification-deleted: Notice deleted
 flash.admin.notification-empty: A title and a message are required
 flash.admin.notification-too-long: The title or the message is too long
 flash.admin.notification-bad-link: The link must start with /, http:// or https://
+flash.admin.prune-records: Retention cleanup started
 
 flash.auth.username-exists: Username already exists
 flash.auth.invalid-credentials: Invalid credentials
@@ -605,6 +623,7 @@ settings.category.upload: Uploads
 settings.category.comments: Comments
 settings.category.search: Search
 settings.category.security: Security
+settings.category.retention: Data retention
 settings.category.moderation: Moderation
 settings.category.git: Git
 settings.category.api: API
@@ -779,6 +798,18 @@ settings.security.cors_origins: Allowed origins
 settings.security.cors_origins_help: One origin per line, or * for any origin.
 settings.security.cors_credentials: Allow credentials
 settings.security.cors_credentials_help: Send cookies on cross-origin requests. Requires explicit origins.
+settings.retention.notifications_days: Notifications
+settings.retention.notifications_days_help: Delete notifications and their read records older than this. 0 keeps them forever.
+settings.retention.moderation_days: Moderation reviews
+settings.retention.moderation_days_help: Delete content-moderation review attempts older than this. 0 keeps them forever.
+settings.retention.audit_days: Audit log
+settings.retention.audit_days_help: Delete administrative action records older than this. 0 keeps them forever.
+settings.retention.invitations_days: Expired invitations
+settings.retention.invitations_days_help: Delete invitations that expired more than this many days ago. 0 keeps them forever.
+settings.retention.activity_days: Contribution activity
+settings.retention.activity_days_help: Delete daily contribution counters older than this. The heatmap shows 371 days, so keep at least 372 to preserve it. 0 keeps them forever.
+settings.retention.sessions_days: Session files
+settings.retention.sessions_days_help: Delete session files untouched for longer than this. Sign-in cookies last 365 days, so keep at least 366 to avoid signing active sessions out. 0 keeps them forever.
 settings.moderation.enabled: AI moderation
 settings.moderation.enabled_help: Review gists submitted as public before they become visible.
 settings.moderation.endpoint: API endpoint
@@ -859,6 +890,7 @@ gist.moderation.rejected: This gist was not approved for public visibility and s
 header.search-placeholder: Search
 header.code-search-placeholder: Search code
 admin.actions.backfill-activity: Rebuild contribution heatmap from existing gists
+admin.actions.prune-records: Delete records past their retention period
 flash.admin.backfill-activity: Contribution activity rebuild started
 
 heatmap.month.1: Jan

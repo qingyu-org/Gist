@@ -53,6 +53,7 @@ const (
 	CategoryComments   Category = "comments"
 	CategorySearch     Category = "search"
 	CategorySecurity   Category = "security"
+	CategoryRetention  Category = "retention"
 	CategoryModeration Category = "moderation"
 	CategoryGit        Category = "git"
 	CategoryAPI        Category = "api"
@@ -69,6 +70,7 @@ func Categories() []Category {
 		CategoryComments,
 		CategorySearch,
 		CategorySecurity,
+		CategoryRetention,
 		CategoryModeration,
 		CategoryGit,
 		CategoryAPI,
@@ -135,6 +137,16 @@ const (
 	KeyCORSEnabled     = "security.cors-enabled"
 	KeyCORSOrigins     = "security.cors-origins"
 	KeyCORSCredentials = "security.cors-allow-credentials"
+
+	// Retention periods, in days, for the records that accumulate over time.
+	// Zero keeps a record kind forever. Accounts, gists, tokens and keys are
+	// never pruned: only logs, notices and derived counters expire.
+	KeyRetentionNotificationsDays = "retention.notifications-days"
+	KeyRetentionModerationDays    = "retention.moderation-days"
+	KeyRetentionAuditDays         = "retention.audit-days"
+	KeyRetentionInvitationsDays   = "retention.invitations-days"
+	KeyRetentionActivityDays      = "retention.activity-days"
+	KeyRetentionSessionsDays      = "retention.sessions-days"
 
 	KeyModerationEnabled  = "moderation.enabled"
 	KeyModerationEndpoint = "moderation.endpoint"
@@ -293,6 +305,19 @@ var baseDefinitions = []Definition{
 	{Key: KeyCORSEnabled, Kind: KindBool, Default: "0", Category: CategorySecurity, Label: "settings.security.cors_enabled", Help: "settings.security.cors_enabled_help"},
 	{Key: KeyCORSOrigins, Kind: KindText, Default: "*", Category: CategorySecurity, Label: "settings.security.cors_origins", Help: "settings.security.cors_origins_help", Placeholder: "https://example.com", Rows: 3},
 	{Key: KeyCORSCredentials, Kind: KindBool, Default: "0", Category: CategorySecurity, Label: "settings.security.cors_credentials", Help: "settings.security.cors_credentials_help"},
+
+	// Retention & rotation. Cleanup runs every 24 hours and on start; 0 keeps
+	// the record kind forever.
+	{Key: KeyRetentionNotificationsDays, Kind: KindInt, Default: "90", Category: CategoryRetention, Label: "settings.retention.notifications_days", Help: "settings.retention.notifications_days_help", Min: 0, Max: 3650, Unit: "settings.unit.days"},
+	{Key: KeyRetentionModerationDays, Kind: KindInt, Default: "90", Category: CategoryRetention, Label: "settings.retention.moderation_days", Help: "settings.retention.moderation_days_help", Min: 0, Max: 3650, Unit: "settings.unit.days"},
+	{Key: KeyRetentionAuditDays, Kind: KindInt, Default: "90", Category: CategoryRetention, Label: "settings.retention.audit_days", Help: "settings.retention.audit_days_help", Min: 0, Max: 3650, Unit: "settings.unit.days"},
+	{Key: KeyRetentionInvitationsDays, Kind: KindInt, Default: "90", Category: CategoryRetention, Label: "settings.retention.invitations_days", Help: "settings.retention.invitations_days_help", Min: 0, Max: 3650, Unit: "settings.unit.days"},
+	// The contribution heatmap spans 371 days, so its default keeps a little
+	// more than a year of counters. A shorter period trims the oldest cells.
+	{Key: KeyRetentionActivityDays, Kind: KindInt, Default: "400", Category: CategoryRetention, Label: "settings.retention.activity_days", Help: "settings.retention.activity_days_help", Min: 0, Max: 3650, Unit: "settings.unit.days"},
+	// Session cookies last a year; only files untouched for longer than that
+	// can be removed without signing an active session out.
+	{Key: KeyRetentionSessionsDays, Kind: KindInt, Default: "400", Category: CategoryRetention, Label: "settings.retention.sessions_days", Help: "settings.retention.sessions_days_help", Min: 0, Max: 3650, Unit: "settings.unit.days"},
 
 	// AI moderation
 	{Key: KeyModerationEnabled, Kind: KindBool, Default: "0", Category: CategoryModeration, Label: "settings.moderation.enabled", Help: "settings.moderation.enabled_help"},
@@ -1170,3 +1195,37 @@ func ModerationMaxInputBytes() int { return Int(KeyModerationMaxInputKB) * 1024 
 func ModerationDailyLimit() int { return Int(KeyModerationDailyLimit) }
 
 func APIEnabled() bool { return Bool(KeyAPIEnabled) }
+
+// retentionDuration converts a retention setting in days to a duration. Zero
+// (or a negative value, which validation rejects) means "keep forever".
+func retentionDuration(key string) time.Duration {
+	days := Int(key)
+	if days <= 0 {
+		return 0
+	}
+	return time.Duration(days) * 24 * time.Hour
+}
+
+func RetentionNotifications() time.Duration {
+	return retentionDuration(KeyRetentionNotificationsDays)
+}
+
+func RetentionModeration() time.Duration {
+	return retentionDuration(KeyRetentionModerationDays)
+}
+
+func RetentionAuditLogs() time.Duration {
+	return retentionDuration(KeyRetentionAuditDays)
+}
+
+func RetentionInvitations() time.Duration {
+	return retentionDuration(KeyRetentionInvitationsDays)
+}
+
+func RetentionActivity() time.Duration {
+	return retentionDuration(KeyRetentionActivityDays)
+}
+
+func RetentionSessions() time.Duration {
+	return retentionDuration(KeyRetentionSessionsDays)
+}

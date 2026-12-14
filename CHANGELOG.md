@@ -1,6 +1,33 @@
 # Changelog
 
-## Unreleased
+## [1.4.0](https://github.com/qingyu-org/Gist/releases/tag/v1.4.0) - 2026-12-15
+
+### Added
+- **Data retention** settings under **Admin → Configuration → Data retention**:
+  notifications (default 90 days), moderation review log (90), admin audit log
+  (90), expired invitations (90), contribution activity (400, matching the
+  371-day heatmap) and stale session files (400, longer than the one-year
+  sign-in cookie). A value of 0 keeps that record kind forever; accounts, gists,
+  tokens and keys are never pruned. Cleanup runs at startup and every 24 hours,
+  deletes in bounded batches so a large backlog is trimmed incrementally, and can
+  also be started from **Admin → Actions**
+- **Log rotation**: the application log rotates at 100 MB or when a new day
+  starts, keeps timestamped archives next to the active file and removes archives
+  older than 90 days. Configure with `QYG_LOG_MAX_SIZE_MB` and
+  `QYG_LOG_RETENTION_DAYS`
+- **Admin audit log** (**Admin → Audit log**) records user and gist deletions,
+  configuration changes (key names only, never values or secrets), invitations,
+  notices, moderation retries and maintenance actions, with actor, target and
+  client address
+- The gist editor autosaves a local draft of the title, description, topics, URL,
+  visibility, expiry and text files, offers to restore it after a reload or
+  accidental navigation, and clears it once the gist is submitted. While a
+  pending draft waits for the restore/discard decision, autosave leaves it
+  untouched
+- TOTP passcodes are single-use: once a 30-second step has been accepted, the
+  same code cannot be replayed within its validity window. Recovery codes are
+  consumed with an atomic compare-and-swap, so concurrent requests cannot reuse
+  a code or restore previously consumed ones
 
 ### Security
 - Failed sign-in attempts are throttled: five per account and thirty per client
@@ -13,6 +40,19 @@
 - New and changed passwords must be at least eight characters. Existing accounts
   with a shorter password can still sign in, because the check only runs when a
   password is created or changed
+- The strict Content-Security-Policy (nonce-based scripts, no `unsafe-eval`) now
+  applies to every response, alongside `Referrer-Policy:
+  strict-origin-when-cross-origin`, `Permissions-Policy`,
+  `X-Content-Type-Options: nosniff` and HSTS when the external URL is HTTPS.
+  Raw/download handlers keep their stricter sandboxed policy
+- Hyperscript's `Function`-based attributes were replaced with CSP-safe delegated
+  listeners for confirmations, copy buttons, visibility and expiry controls and
+  comment toggles, so the strict policy works without `unsafe-eval` and the
+  interactive controls keep working on every page. Administrator custom
+  JavaScript is served from the same-origin `/custom.js` endpoint instead of
+  being inlined, and the admin configuration/style page scripts moved into the
+  bundled modules, so neither breaks when the CSP nonce changes after an
+  htmx-boosted navigation
 
 ### Changed
 - Admin → Configuration keeps its section shortcuts on small screens and marks

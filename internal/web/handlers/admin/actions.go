@@ -36,6 +36,7 @@ var adminActions = []struct {
 	{actions.DeleteExpiredGists, "delete-expired-gists", "admin.actions.delete-expired-gists", "calendar", true},
 	{actions.SyncSSHKeys, "sync-ssh-keys", "admin.actions.sync-ssh-keys", "key", false},
 	{actions.BackfillActivity, "backfill-activity", "admin.actions.backfill-activity", "activity", false},
+	{actions.PruneRecords, "prune-records", "admin.actions.prune-records", "archive", true},
 }
 
 func AdminActions(ctx *context.Context) error {
@@ -116,7 +117,21 @@ func AdminBackfillActivity(ctx *context.Context) error {
 	return runAdminAction(ctx, actions.BackfillActivity, "flash.admin.backfill-activity")
 }
 
+func AdminPruneRecords(ctx *context.Context) error {
+	return runAdminAction(ctx, actions.PruneRecords, "flash.admin.prune-records")
+}
+
+func actionPath(actionType int) string {
+	for _, a := range adminActions {
+		if a.Type == actionType {
+			return a.Path
+		}
+	}
+	return ""
+}
+
 func runAdminAction(ctx *context.Context, actionType int, legacyFlashKey string) error {
+	recordAudit(ctx, "action.run", actionPath(actionType), "")
 	go actions.RunOnce(actionType)
 	if ctx.QueryParam("legacy") == "1" {
 		ctx.AddFlash(ctx.Tr(legacyFlashKey), "success")
